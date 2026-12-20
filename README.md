@@ -31,6 +31,24 @@ No terminal commands on the PS5, no Android app, and no YouTube video needed.
 
 ---
 
+## Proof on a retail PS5 14.00
+
+Real screenshots after pressing **Jailbreak → Load HEN** in Inkjet:
+
+<p align="center">
+  <img src="assets/proof-hen-home-14.00.jpg" alt="AniketosHEN live overlay on the PS5 14.00 Home screen" width="760">
+  <br>
+  <em>AniketosHEN overlay live on the PS5 Home screen — Shell FPS, CPU/SoC temps, fan, RAM/disk, <code>PS5 firmware: 14.00</code></em>
+</p>
+
+<p align="center">
+  <img src="assets/proof-aniketoshen-toolbox.jpg" alt="AniketosHEN Toolbox menu on PS5 14.00" width="760">
+  <br>
+  <em>★AniketosHEN Toolbox running live: HEN Update Manager &amp; Launcher, Payload Manager, Connect from PC &amp; Phone, Content Install &amp; Management, Game Tools, Account &amp; Remote Play, x5Guard™</em>
+</p>
+
+---
+
 ## Step by step
 
 ### 1. Download
