@@ -146,6 +146,26 @@ function inkjetSetStatus(text, kind) {
   inkjet.status.className = kind || '';
 }
 
+function inkjetShowBanner() {
+  // Keep the pre-exploit DOM/heap identical to the calibrated layout. Decoding
+  // an <img> before the probe shifts WebKit's bmalloc layout and can break the
+  // calibrated THENABLE winner. Insert the banner only after a successful run.
+  if (document.getElementById('kraken-banner')) return;
+  const style = document.createElement('style');
+  style.textContent =
+    '#kraken-banner{display:block;width:100%;max-width:560px;height:auto;' +
+    'margin:0 auto 12px;border:1px solid #26343e;border-radius:8px;' +
+    'box-shadow:0 0 18px rgba(60,190,220,0.16);}';
+  document.head.appendChild(style);
+  const panel = document.getElementById('inkjet');
+  if (!panel) return;
+  const img = document.createElement('img');
+  img.id = 'kraken-banner';
+  img.src = 'assets/kraken-banner.jpg';
+  img.alt = 'Kraken';
+  panel.insertBefore(img, panel.firstChild);
+}
+
 function inkjetReport(tag, data) {
   try {
     if (typeof send_beacon_sync === 'function') {
@@ -318,6 +338,7 @@ async function inkjetStartJailbreak() {
     inkjet.running = false;
     if (result && result.ok && globalThis.PS5_PROBE_SUCCESS === true) {
       inkjet.jailbroken = true;
+      inkjetShowBanner();
       inkjetSetStatus(`Jailbreak complete — ready to load HEN (pid ${result.verdict}).`, 'ok');
       if (inkjet.henBtn) {
         inkjet.henBtn.hidden = false;

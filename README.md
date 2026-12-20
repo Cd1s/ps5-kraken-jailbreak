@@ -199,6 +199,8 @@ User's Guide WebView
 - `Load HEN` sends/boots the source-rebuilt **AniketosHEN** bootstrapper.
 - `probe757` scans all matching fd-table pages and injects/restores every target
   (multi-target), which removes the old single-table-page miss.
+- The Kraken banner is inserted after a successful **Jailbreak**, keeping the
+  pre-exploit DOM/heap layout identical to the calibrated one.
 
 Deep research, exploit history and evidence live in the engine repo:
 [**MotoSquid/PS5-14.00-Debug-Menu**](https://github.com/MotoSquid/PS5-14.00-Debug-Menu).
