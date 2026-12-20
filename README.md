@@ -142,6 +142,9 @@ After HEN is running you can press **PS → Control Center → Home** and open
 
 The exploit has a probabilistic first stage — the **fd-table tail reclaim**.
 It does **not** succeed every time, and a first-try hit is not guaranteed.
+When the first tail page is missing, `probe757` now automatically attempts a
+**second tail retirement** in the same run (table B) before giving up; this
+improves the odds, but retries can still be needed.
 
 If Jailbreak fails (Inkjet says `Jailbreak failed (...)`, or the host log shows
 `leak=none` / `ready=0` / a tail miss):
