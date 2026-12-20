@@ -54,8 +54,9 @@ How HEN loads without the server reaching the console:
 4. Save and open **User's Guide**.
 5. Accept the certificate prompt once, then keep the page open for 20–60 s
    while Inkjet runs **Jailbreak** and **Load HEN** automatically.
-6. HEN appears on Home (stats overlay / Toolbox). If it misses, close and
-   reopen User's Guide once — the exploit's tail reclaim is probabilistic.
+6. HEN appears on Home (stats overlay / Toolbox). **The first Jailbreak can
+   miss (`leak=none` tail miss) — retries are normal and expected.** Close and
+   reopen User's Guide and try again; it can take several attempts.
 7. Restore DNS to Automatic afterwards if desired.
 
 Tester prompt example:

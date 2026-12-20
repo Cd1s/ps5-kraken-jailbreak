@@ -27,6 +27,16 @@ then press **Load HEN**. That's it:
 
 No terminal commands on the PS5, no Android app, and no YouTube video needed.
 
+> [!IMPORTANT]
+> **Retries are normal and expected.** The first exploit stage has a known
+> probabilistic limitation called the **fd-table tail reclaim**. A first-try
+> success is **not guaranteed**: if Inkjet reports **Jailbreak failed** (a
+> tail miss, often visible in the host log as `leak=none` / `ready=0`), close
+> and reopen **User's Guide** and press **Jailbreak** again. Some PS5 boots need
+> a reboot before they hit, and it can take **several attempts**. This is a
+> known limitation of the current exploit, not a broken install or a mistake
+> you made.
+
 > **Use only on hardware you own and are authorised to test.**
 
 ---
@@ -111,6 +121,9 @@ After 20–60 seconds the status turns green:
 
 > `Jailbreak complete — ready to load HEN (pid ...)`
 
+> If instead you see `Jailbreak failed (...)`, that is a normal **tail miss** —
+> close/reopen User's Guide and press **Jailbreak** again (see below).
+
 <img src="assets/inkjet-3-load-hen.jpg" alt="Jailbreak complete — press Load HEN" width="720">
 
 ### 6. Press **Load HEN**
@@ -125,19 +138,29 @@ After HEN is running you can press **PS → Control Center → Home** and open
 
 ---
 
-## If it misses
+## Retries are normal (known tail-miss limitation)
 
-The first exploit stage can occasionally miss (`leak=none` / `Jailbreak failed`).
-That is normal and **does not mean your PS5 is broken**.
+The exploit has a probabilistic first stage — the **fd-table tail reclaim**.
+It does **not** succeed every time, and a first-try hit is not guaranteed.
+
+If Jailbreak fails (Inkjet says `Jailbreak failed (...)`, or the host log shows
+`leak=none` / `ready=0` / a tail miss):
 
 1. Close User's Guide (`Circle`).
 2. Open User's Guide again.
 3. Press **Jailbreak** again.
 
-Each fresh User's Guide process gets a clean attempt. If it misses several
-times in a row, reboot the PS5 and try again.
+Each fresh User's Guide process gets a clean attempt. It may take **2, 3, or
+more tries**; if it misses many times in a row, reboot the PS5 and try again.
+This is unrelated to **Load HEN** — once Jailbreak succeeds, Load HEN is
+separate and does not need the exploit rerun while TCP 9021 is alive.
 
 HEN is **per-boot**: after rebooting the PS5, repeat from step 4.
+
+> **Why this happens:** the WebKit/GPU exploit reclaims a freed kernel fd-table
+> page. The page placement is not deterministic on every boot, so the judge
+> can miss even when nothing is wrong. It is a known limitation of the tail
+> stage; work to reduce it is ongoing.
 
 ---
 
@@ -160,7 +183,7 @@ No YouTube, no jailbreak USB, no developer kit.
 |---|---|
 | User's Guide page does not load | Check the PS5 DNS is exactly your PC IP; check PC firewall allows UDP 53 + TCP 443; confirm `host.py` is still running |
 | Certificate warning | Accept/continue the self-signed certificate. It is bundled in `certs/localhost.pem` |
-| `Jailbreak failed` | Close and reopen User's Guide, then press **Jailbreak** again. A reboot helps after several misses |
+| `Jailbreak failed` / tail miss | **Normal known limitation.** Close and reopen User's Guide, then press **Jailbreak** again. It may take several attempts; reboot helps after repeated misses |
 | `Load HEN` does not work | Keep User's Guide open; check the host terminal for `AUTO-HEN` lines; make sure `artifacts/aniketoshen-1400/bootstrapper.elf` unpacked |
 | HEN does not appear | Wait 30–60 seconds; check the host terminal for `boot step: daemon` / `Toolbox online`; check ports 9021/9048 |
 | Another app cannot reach the internet | Restore PS5 DNS to **Automatic** after HEN is loaded |
