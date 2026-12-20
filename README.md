@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/kraken-banner.jpg" alt="KRAKEN" width="100%">
+
 # 🦑 INKJET
 
 ### PS5 14.00–14.10 Jailbreak
