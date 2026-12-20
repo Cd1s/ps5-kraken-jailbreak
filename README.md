@@ -133,6 +133,9 @@ Select **Load HEN** and wait for **AniketosHEN** to start.
 You should see the AniketosHEN overlay on the Home screen and the Toolbox menu.
 Keep User's Guide open until HEN has finished loading.
 
+If HEN does not appear, press **Reload HEN / Retry HEN** — no re-jailbreaking
+needed while User's Guide stays open and TCP 9021 is alive.
+
 After HEN is running you can press **PS → Control Center → Home** and open
 **Settings → ★Debug Settings**.
 
@@ -188,7 +191,7 @@ No YouTube, no jailbreak USB, no developer kit.
 | Certificate warning | Accept/continue the self-signed certificate. It is bundled in `certs/localhost.pem` |
 | `Jailbreak failed` / tail miss | **Normal known limitation.** Close and reopen User's Guide, then press **Jailbreak** again. It may take several attempts; reboot helps after repeated misses |
 | `Load HEN` does not work | Keep User's Guide open; check the host terminal for `AUTO-HEN` lines; make sure `artifacts/aniketoshen-1400/bootstrapper.elf` unpacked |
-| HEN does not appear | Wait 30–60 seconds; check the host terminal for `boot step: daemon` / `Toolbox online`; check ports 9021/9048 |
+| HEN does not appear | Wait 30–60 seconds; if needed press **Reload HEN / Retry HEN** (no re-jailbreak needed while 9021 is alive); check the host terminal and ports 9021/9048 |
 | Another app cannot reach the internet | Restore PS5 DNS to **Automatic** after HEN is loaded |
 | Unsupported firmware | Only **14.00** and **14.10** are supported |
 

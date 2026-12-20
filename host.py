@@ -86,7 +86,7 @@ def resolve_bootstrapper(path):
     return path
 
 
-def auto_hen_worker():
+def auto_hen_worker(force=False):
     global _AUTO_HEN_STARTED
     try:
         set_hen_status("waiting", "Waiting for socksrv on TCP 9021...")
@@ -94,7 +94,7 @@ def auto_hen_worker():
             print("[LOG] AUTO-HEN: TCP 9021 did not open", flush=True)
             set_hen_status("failed", "TCP 9021 did not open; is the jailbreak ready?")
             return
-        if wait_port(PS5_IP, 9048, 0.3):
+        if not force and wait_port(PS5_IP, 9048, 0.3):
             print("[LOG] AUTO-HEN: HEN already running (9048 open)", flush=True)
             set_hen_status("live", "HEN already running (TCP 9048 open).")
             return
@@ -140,7 +140,7 @@ def auto_hen_worker():
             set_hen_status("live", "HEN live (TCP 9048 open).")
         else:
             print("[LOG] AUTO-HEN: sent but TCP 9048 did not open", flush=True)
-            set_hen_status("sent", "Bootstrapper sent; TCP 9048 is not open yet.")
+            set_hen_status("stalled", "Bootstrapper sent, but TCP 9048 did not open. Press Load HEN to retry.")
     except Exception as exc:
         print("[LOG] AUTO-HEN: failed: %s" % exc, flush=True)
         set_hen_status("failed", "HEN send failed: %s" % exc)
@@ -149,7 +149,7 @@ def auto_hen_worker():
             _AUTO_HEN_STARTED = False
 
 
-def start_auto_hen():
+def start_auto_hen(force=False):
     global _AUTO_HEN_STARTED
     if not AUTO_HEN:
         return
@@ -157,7 +157,7 @@ def start_auto_hen():
         if _AUTO_HEN_STARTED:
             return
         _AUTO_HEN_STARTED = True
-    threading.Thread(target=auto_hen_worker, daemon=True).start()
+    threading.Thread(target=auto_hen_worker, args=(force,), daemon=True).start()
 
 
 class RequestHandler(http.server.SimpleHTTPRequestHandler):
@@ -246,7 +246,8 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
         data = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode("utf-8", "replace")
         print("[LOG] beacon %s %s" % (tag, data), flush=True)
         if tag == "HEN_LOAD":
-            start_auto_hen()
+            forced = ("force=1" in data) or ("retry=1" in data)
+            start_auto_hen(force=forced)
         elif AUTO_HEN_ON_SUCCESS and tag in ("P756$", "P1410$") and "verifyOk=1" in data and "rootFinal=1" in data:
             start_auto_hen()
         self.send_response(204)
