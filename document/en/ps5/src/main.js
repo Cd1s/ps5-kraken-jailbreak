@@ -310,7 +310,7 @@ function inkjetPollHenHost() {
         let st = null;
         try { st = JSON.parse(xhr.responseText || '{}'); } catch (ignore_json) {}
         if (st && (st.state === 'live' || st.state === 'done')) {
-          inkjetSetHenReady((st.message || 'HEN is up.') + ' Press Reload HEN to reload without re-jailbreaking.');
+          inkjetSetHenReady((st.message || 'HEN is up.') + ' Back out to Home to show the overlay and Toolbox. Press Reload HEN to reload without re-jailbreaking.');
           return;
         }
         if (st && st.state === 'stalled') {
@@ -322,7 +322,9 @@ function inkjetPollHenHost() {
           return;
         }
         if (st && st.state === 'sent') {
-          inkjetSetStatus('Bootstrapper sent — HEN is starting on the PS5… please wait.', 'busy');
+          inkjetSetStatus('Bootstrapper sent — back out to Home now (Circle or PS → Home) so HEN can inject the Toolbox.', 'busy');
+        } else if (st && st.state === 'booting') {
+          inkjetSetStatus('Back out to Home now so HEN can inject the Toolbox' + (st.message ? ' — ' + st.message : '') + '.', 'busy');
         } else if (st && st.state !== 'idle' && st.message) {
           inkjetSetStatus(st.message, 'busy');
         } else if (st && st.state === 'idle') {
@@ -351,7 +353,7 @@ function inkjetPollHenHost() {
 
 function inkjetLoadHenHost() {
   inkjetSetHenBusy(true);
-  inkjetSetStatus('Requesting HEN bootstrapper from host… please wait.', 'busy');
+  inkjetSetStatus('Requesting HEN bootstrapper from host… after it is sent, back out to Home so the Toolbox can load.', 'busy');
   try {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/beacon/HEN_LOAD', true);

@@ -128,16 +128,22 @@ After 20–60 seconds the status turns green:
 
 ### 6. Press **Load HEN**
 
-Select **Load HEN** and wait for **AniketosHEN** to start.
+Select **Load HEN**. The host sends the bootstrapper (about 3–4 seconds), then
+the status changes to:
 
-You should see the AniketosHEN overlay on the Home screen and the Toolbox menu.
-Keep User's Guide open until HEN has finished loading.
+> `Bootstrapper sent — back out to Home now (Circle or PS → Home) so HEN can inject the Toolbox.`
 
-If HEN does not appear, press **Reload HEN / Retry HEN** — no re-jailbreaking
-needed while User's Guide stays open and TCP 9021 is alive.
+**Back out of User’s Guide to the Home screen now** (press Circle or PS → Home).
+AniketosHEN’s daemon waits until no app is running before injecting the Toolbox
+into SceShellUI; staying in User’s Guide makes it wait 45 seconds and can leave
+the overlay and Toolbox missing.
 
-After HEN is running you can press **PS → Control Center → Home** and open
-**Settings → ★Debug Settings**.
+Wait a few seconds on the Home screen — you should see the AniketosHEN overlay
+and the Toolbox menu appear. If the host log shows
+`Toolbox not ready after 45 s`, User’s Guide was still open; back out to Home
+and wait, or reload HEN without re-jailbreaking while TCP 9021 is alive.
+
+After HEN is running open **Settings → ★Debug Settings** from Home.
 
 ---
 
@@ -190,8 +196,8 @@ No YouTube, no jailbreak USB, no developer kit.
 | User's Guide page does not load | Check the PS5 DNS is exactly your PC IP; check PC firewall allows UDP 53 + TCP 443; confirm `host.py` is still running |
 | Certificate warning | Accept/continue the self-signed certificate. It is bundled in `certs/localhost.pem` |
 | `Jailbreak failed` / tail miss | **Normal known limitation.** Close and reopen User's Guide, then press **Jailbreak** again. It may take several attempts; reboot helps after repeated misses |
-| `Load HEN` does not work | Keep User's Guide open; check the host terminal for `AUTO-HEN` lines; make sure `artifacts/aniketoshen-1400/bootstrapper.elf` unpacked |
-| HEN does not appear | Wait 30–60 seconds; if needed press **Reload HEN / Retry HEN** (no re-jailbreak needed while 9021 is alive); check the host terminal and ports 9021/9048 |
+| `Load HEN` does not work | Check the host terminal for `AUTO-HEN` lines and make sure `artifacts/aniketoshen-1400/bootstrapper.elf` is unpacked; after it says **sent**, back out to Home |
+| HEN overlay/Toolbox missing | Back out of User’s Guide to Home and wait ~10 s — the daemon injects Toolbox only when no app is running. If the log says `Toolbox not ready after 45 s`, Guide stayed open too long. Check ports 9021/9048; HEN can be reloaded while 9021 is alive |
 | Another app cannot reach the internet | Restore PS5 DNS to **Automatic** after HEN is loaded |
 | Unsupported firmware | Only **14.00** and **14.10** are supported |
 

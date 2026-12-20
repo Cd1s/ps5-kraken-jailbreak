@@ -115,8 +115,8 @@ def auto_hen_worker(force=False):
         t0 = time.time()
         sock.sendall(data)
         sent_s = time.time() - t0
-        print("[LOG] AUTO-HEN: sent in %.2fs; reading boot logs" % sent_s, flush=True)
-        set_hen_status("sent", "Bootstrapper sent in %.2fs; booting HEN..." % sent_s)
+        print("[LOG] AUTO-HEN: sent in %.2fs; back out to Home so HEN can inject the Toolbox; reading boot logs" % sent_s, flush=True)
+        set_hen_status("sent", "Bootstrapper sent in %.2fs — back out to Home now so HEN can inject the Toolbox." % sent_s)
         sock.settimeout(1.0)
         deadline = time.time() + 100
         buf = b""
