@@ -6,7 +6,7 @@ and **Inkjet** launcher.
 Runtime exploit files are synced from:
 
 - **Repository:** [MotoSquid/PS5-14.00-Debug-Menu](https://github.com/MotoSquid/PS5-14.00-Debug-Menu)
-- **Synced from commit:** `1f69d2414adc08ca61865408933c5ec4f61716d1`
+- **Synced from commit:** `60fcdb6e58ddde9b0629e84d5ef60c889ffe9beb`
 
 The engine repo contains the full probe history, calibration notes, evidence
 logs and kernel research. This repo vendors only the runtime files needed by
