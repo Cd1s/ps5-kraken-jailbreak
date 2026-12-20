@@ -1,7 +1,8 @@
-# PS5 14.00 — Tester Server
+# PS5 14.00–14.10 — Kraken Tester Server
 
 One folder, one command, one public server for remote testers on PS5 **14.00** and **14.10**.
 No PC software for testers, no YouTube, no inbound TCP 9021 port-forward.
+The server runs Inkjet automatically for testers (Jailbreak → Load HEN).
 
 ```
 Tester/
@@ -51,7 +52,8 @@ How HEN loads without the server reaching the console:
    - **Primary DNS:** the server IP printed by the host
    - **Secondary DNS:** blank (or `0.0.0.0`)
 4. Save and open **User's Guide**.
-5. Accept the certificate prompt once, then keep the page open for 20–40 s.
+5. Accept the certificate prompt once, then keep the page open for 20–60 s
+   while Inkjet runs **Jailbreak** and **Load HEN** automatically.
 6. HEN appears on Home (stats overlay / Toolbox). If it misses, close and
    reopen User's Guide once — the exploit's tail reclaim is probabilistic.
 7. Restore DNS to Automatic afterwards if desired.
