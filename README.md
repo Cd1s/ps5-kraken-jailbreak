@@ -124,7 +124,7 @@ After 20–60 seconds the status turns green:
 > If instead you see `Jailbreak failed (...)`, that is a normal **tail miss** —
 > close/reopen User's Guide and press **Jailbreak** again (see below).
 
-<img src="assets/inkjet-3-load-hen.jpg" alt="Jailbreak complete — press Load HEN" width="720">
+<img src="assets/inkjet-3-load-hen-banner.jpg" alt="Jailbreak complete — press Load HEN" width="720">
 
 ### 6. Press **Load HEN**
 
