@@ -138,6 +138,7 @@ const inkjet = {
   jailbroken: false,
   henBusy: false,
   henPollTimer: null,
+  progress: null,
 };
 
 function inkjetSetStatus(text, kind) {
@@ -150,19 +151,44 @@ function inkjetShowBanner() {
   // Keep the pre-exploit DOM/heap identical to the calibrated layout. Decoding
   // an <img> before the probe shifts WebKit's bmalloc layout and can break the
   // calibrated THENABLE winner. Insert the banner only after a successful run.
-  if (document.getElementById('kraken-banner')) return;
-  const style = document.createElement('style');
-  style.textContent =
-    '#kraken-banner{display:block;width:calc(100% + 40px);max-width:none;height:auto;' +
-    'margin:-18px -20px 12px;border:0;border-radius:0;}';
-  document.head.appendChild(style);
+  if (!document.getElementById('kraken-banner-style')) {
+    const style = document.createElement('style');
+    style.id = 'kraken-banner-style';
+    style.textContent =
+      '#kraken-banner{display:block;width:calc(100% + 40px);max-width:none;height:auto;' +
+      'margin:-18px -20px 12px;border:0;border-radius:0;}' +
+      '#status.busy::before{content:"";display:inline-block;width:12px;height:12px;' +
+      'margin-right:8px;vertical-align:-1px;border:2px solid #3c7c93;' +
+      'border-top-color:#7ee0ff;border-radius:50%;animation:inkjet-spin .8s linear infinite;}' +
+      '@keyframes inkjet-spin{to{transform:rotate(360deg)}}' +
+      '#inkjet-progress{display:none;position:relative;height:6px;margin:10px 0 2px;' +
+      'overflow:hidden;border-radius:3px;background:#22303a;}' +
+      '#inkjet-progress.on{display:block;}' +
+      '#inkjet-progress::after{content:"";position:absolute;top:0;bottom:0;left:0;' +
+      'width:35%;background:linear-gradient(90deg,#2b6678,#7ee0ff);border-radius:3px;' +
+      'animation:inkjet-bar 1.1s ease-in-out infinite;}' +
+      '@keyframes inkjet-bar{0%{left:-35%}100%{left:100%}}';
+    document.head.appendChild(style);
+  }
   const panel = document.getElementById('inkjet');
   if (!panel) return;
-  const img = document.createElement('img');
-  img.id = 'kraken-banner';
-  img.src = 'assets/kraken-banner.jpg';
-  img.alt = 'Kraken';
-  panel.insertBefore(img, panel.firstChild);
+  if (!document.getElementById('inkjet-progress')) {
+    const progress = document.createElement('div');
+    progress.id = 'inkjet-progress';
+    if (inkjet.status && inkjet.status.parentNode === panel) {
+      panel.insertBefore(progress, inkjet.status.nextSibling);
+    } else {
+      panel.appendChild(progress);
+    }
+    inkjet.progress = progress;
+  }
+  if (!document.getElementById('kraken-banner')) {
+    const img = document.createElement('img');
+    img.id = 'kraken-banner';
+    img.src = 'assets/kraken-banner.jpg';
+    img.alt = 'Kraken';
+    panel.insertBefore(img, panel.firstChild);
+  }
 }
 
 function inkjetReport(tag, data) {
@@ -179,9 +205,28 @@ function inkjetReport(tag, data) {
   } catch (ignore_async) {}
 }
 
+function inkjetSetProgress(on) {
+  if (!inkjet.progress) inkjet.progress = document.getElementById('inkjet-progress');
+  if (inkjet.progress) inkjet.progress.classList.toggle('on', !!on);
+}
+
 function inkjetSetHenBusy(busy) {
   inkjet.henBusy = busy;
-  if (inkjet.henBtn) inkjet.henBtn.disabled = busy || !inkjet.jailbroken;
+  if (inkjet.henBtn) {
+    inkjet.henBtn.disabled = busy || !inkjet.jailbroken;
+    inkjet.henBtn.textContent = busy ? 'Loading HEN…' : 'Load HEN';
+  }
+  inkjetSetProgress(busy);
+}
+
+function inkjetSetHenReady(message) {
+  inkjet.henBusy = true;
+  if (inkjet.henBtn) {
+    inkjet.henBtn.disabled = true;
+    inkjet.henBtn.textContent = 'HEN Ready';
+  }
+  inkjetSetProgress(false);
+  inkjetSetStatus(message || 'HEN is up.', 'ok');
 }
 
 function inkjetHenFailed(message) {
@@ -192,7 +237,7 @@ function inkjetHenFailed(message) {
 function inkjetLoadHenUrl(url) {
   let tries = 0;
   inkjetSetHenBusy(true);
-  inkjetSetStatus('Loading HEN — fetching bootstrapper on console…', 'busy');
+  inkjetSetStatus('Loading HEN — downloading bootstrapper on console… please wait.', 'busy');
 
   function report(data) {
     inkjetReport('HEN_PULL', data);
@@ -214,10 +259,9 @@ function inkjetLoadHenUrl(url) {
         const welcome = txt.indexOf('welcome to AniketosHEN') >= 0;
         report(`tries=${tries}|status=${xhr.status}|len=${txt.length}|done=${done ? 1 : 0}|welcome=${welcome ? 1 : 0}`);
         if (welcome || done) {
-          inkjetSetHenBusy(true);
-          inkjetSetStatus('HEN is up — welcome to AniketosHEN.', 'ok');
+          inkjetSetHenReady('HEN is up — welcome to AniketosHEN.');
         } else if (xhr.status >= 200 && xhr.status < 300) {
-          inkjetSetStatus('Bootstrapper sent — HEN is starting on the PS5…', 'busy');
+          inkjetSetStatus('Bootstrapper sent — HEN is starting on the PS5… please wait.', 'busy');
         } else {
           inkjetHenFailed(`Load HEN returned HTTP ${xhr.status}. Press Load HEN to retry.`);
         }
@@ -264,8 +308,7 @@ function inkjetPollHenHost() {
         let st = null;
         try { st = JSON.parse(xhr.responseText || '{}'); } catch (ignore_json) {}
         if (st && (st.state === 'live' || st.state === 'done')) {
-          inkjetSetHenBusy(true);
-          inkjetSetStatus(st.message || 'HEN is up.', 'ok');
+          inkjetSetHenReady(st.message || 'HEN is up.');
           return;
         }
         if (st && st.state === 'failed') {
@@ -273,9 +316,11 @@ function inkjetPollHenHost() {
           return;
         }
         if (st && st.state === 'sent') {
-          inkjetSetStatus('Bootstrapper sent — HEN is starting on the PS5…', 'busy');
-        } else if (st && st.message) {
+          inkjetSetStatus('Bootstrapper sent — HEN is starting on the PS5… please wait.', 'busy');
+        } else if (st && st.state !== 'idle' && st.message) {
           inkjetSetStatus(st.message, 'busy');
+        } else if (st && st.state === 'idle') {
+          inkjetSetStatus('Starting HEN bootstrapper… please wait.', 'busy');
         }
         if (Date.now() - started > 180000) {
           inkjetHenFailed('HEN boot status timed out. Press Load HEN to retry.');
@@ -300,7 +345,7 @@ function inkjetPollHenHost() {
 
 function inkjetLoadHenHost() {
   inkjetSetHenBusy(true);
-  inkjetSetStatus('Requesting HEN bootstrapper from host…', 'busy');
+  inkjetSetStatus('Requesting HEN bootstrapper from host… please wait.', 'busy');
   try {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/beacon/HEN_LOAD', true);
