@@ -1,1 +1,208 @@
-# PS5 Kraken Jailbreak
+<div align="center">
+
+# 🦑 INKJET
+
+### PS5 14.00–14.10 Jailbreak
+
+**Kraken Jailbreak Chain · Web Launcher · AniketosHEN**
+
+<img src="assets/inkjet-1-start.jpg" alt="Inkjet launcher ready screen" width="820">
+
+</div>
+
+---
+
+## What is this?
+
+**Inkjet** is the friendly web launcher for the **Kraken** PS5 jailbreak chain.
+
+Open **User's Guide** on a PS5 on firmware **14.00 or 14.10**, press **Jailbreak**,
+then press **Load HEN**. That's it:
+
+1. **Jailbreak** runs the exploit (`probe757` on 14.00, `probe1410` on 14.10).
+2. **Load HEN** starts **AniketosHEN** (`util`, `daemon`, ShellUI Toolbox and
+   the Home-screen overlay).
+
+No terminal commands on the PS5, no Android app, and no YouTube video needed.
+
+> **Use only on hardware you own and are authorised to test.**
+
+---
+
+## Step by step
+
+### 1. Download
+
+On a computer on the **same Wi-Fi/LAN as the PS5**:
+
+- Click **Code → Download ZIP**, unzip it, and open the folder, **or**
+  `git clone https://github.com/MotoSquid/PS5-Kraken-Jailbreak.git`
+- Stay in the folder that contains `host.py`.
+
+### 2. Start the host on your computer
+
+Find your computer's LAN IP (for example `192.168.1.50`), then run:
+
+```sh
+# macOS / Linux
+sudo python3 host.py --ip <YOUR-PC-IP>
+```
+
+```powershell
+# Windows (open PowerShell as Administrator if port 443 needs elevation)
+py host.py --ip <YOUR-PC-IP>
+```
+
+Keep this terminal open. It serves the exploit page and fake DNS to your PS5.
+On the first **Load HEN**, it automatically unpacks the bundled 8 MB
+`bootstrapper.elf.lzma` into the 46 MB bootstrapper.
+
+> If your firewall asks, allow Python on your private/LAN network.
+> Ports needed: **UDP 53** (DNS) and **TCP 443** (HTTPS page).
+
+### 3. Point the PS5 DNS at your computer
+
+On the PS5:
+
+1. **Settings → Network → Settings → Set Up Internet Connection**
+2. Select your network → **Options** → **Advanced Settings**
+3. **DNS Settings → Manual**
+   - **Primary DNS:** `<YOUR-PC-IP>`
+   - **Secondary DNS:** `0.0.0.0` (or leave blank)
+4. Save.
+
+### 4. Open User's Guide
+
+On the PS5: **Settings → Guide & Tips, Health & Safety, and Other Information → User's Guide**.
+
+Accept the self-signed certificate prompt once if it appears.
+
+You will see the **Inkjet** screen:
+
+<img src="assets/inkjet-1-start.jpg" alt="Inkjet ready — press Jailbreak" width="720">
+
+### 5. Press **Jailbreak**
+
+Select **Jailbreak** and wait. Keep User's Guide open while it runs.
+
+<img src="assets/inkjet-2-running.jpg" alt="Inkjet running the jailbreak exploit" width="720">
+
+After 20–60 seconds the status turns green:
+
+> `Jailbreak complete — ready to load HEN (pid ...)`
+
+<img src="assets/inkjet-3-load-hen.jpg" alt="Jailbreak complete — press Load HEN" width="720">
+
+### 6. Press **Load HEN**
+
+Select **Load HEN** and wait for **AniketosHEN** to start.
+
+You should see the AniketosHEN overlay on the Home screen and the Toolbox menu.
+Keep User's Guide open until HEN has finished loading.
+
+After HEN is running you can press **PS → Control Center → Home** and open
+**Settings → ★Debug Settings**.
+
+---
+
+## If it misses
+
+The first exploit stage can occasionally miss (`leak=none` / `Jailbreak failed`).
+That is normal and **does not mean your PS5 is broken**.
+
+1. Close User's Guide (`Circle`).
+2. Open User's Guide again.
+3. Press **Jailbreak** again.
+
+Each fresh User's Guide process gets a clean attempt. If it misses several
+times in a row, reboot the PS5 and try again.
+
+HEN is **per-boot**: after rebooting the PS5, repeat from step 4.
+
+---
+
+## What you need
+
+| Requirement | Notes |
+|---|---|
+| PS5 on **14.00 or 14.10** | 14.10 is auto-detected and uses `probe1410` |
+| Computer on same LAN | Python 3 installed; standard library only |
+| Ability to change PS5 DNS | Settings → Network → Advanced Settings |
+| User's Guide access | The exploit entry point |
+
+No YouTube, no jailbreak USB, no developer kit.
+
+---
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| User's Guide page does not load | Check the PS5 DNS is exactly your PC IP; check PC firewall allows UDP 53 + TCP 443; confirm `host.py` is still running |
+| Certificate warning | Accept/continue the self-signed certificate. It is bundled in `certs/localhost.pem` |
+| `Jailbreak failed` | Close and reopen User's Guide, then press **Jailbreak** again. A reboot helps after several misses |
+| `Load HEN` does not work | Keep User's Guide open; check the host terminal for `AUTO-HEN` lines; make sure `artifacts/aniketoshen-1400/bootstrapper.elf` unpacked |
+| HEN does not appear | Wait 30–60 seconds; check the host terminal for `boot step: daemon` / `Toolbox online`; check ports 9021/9048 |
+| Another app cannot reach the internet | Restore PS5 DNS to **Automatic** after HEN is loaded |
+| Unsupported firmware | Only **14.00** and **14.10** are supported |
+
+---
+
+## Tester server (remote / public use)
+
+For remote testers where the PS5 cannot reach your PC directly, use
+[`Tester/server.py`](Tester/server.py). It serves DNS, HTTPS page and HTTP
+bootstrapper pull from one public server; see
+[`Tester/README.md`](Tester/README.md).
+
+---
+
+## How it works (short version)
+
+```text
+User's Guide WebView
+  └─ Inkjet page
+       ├─ Jailbreak → probe757 (14.00) / probe1410 (14.10)
+       │                → kernel R/W, Debug Settings, elfldr TCP :9021
+       └─ Load HEN → bootstrapper.elf
+                       → AniketosHEN util + daemon + Toolbox + Home overlay
+```
+
+<details>
+<summary>More technical details</summary>
+
+- The WebKit `CSSFontFace` use-after-free gives arbitrary userland read and a
+  native ROP chain.
+- The stale-GPU-PTE path gives kernel read/write, patches Debug Settings, unlocks
+  `jitshm`, and executes a real ELF64 loader.
+- `probe757`/`probe1410` leave stock `elfldr-v0.28` listening on TCP 9021.
+- `Load HEN` sends/boots the source-rebuilt **AniketosHEN** bootstrapper.
+- `probe757` scans all matching fd-table pages and injects/restores every target
+  (multi-target), which removes the old single-table-page miss.
+
+Deep research, exploit history and evidence live in the engine repo:
+[**MotoSquid/PS5-14.00-Debug-Menu**](https://github.com/MotoSquid/PS5-14.00-Debug-Menu).
+
+</details>
+
+---
+
+## Credits & research
+
+Inkjet/Kraken packaging and launcher: **MotoSquid**.
+
+Built on the work of the PS5 homebrew community:
+
+- **Andrew-dll** (`@Andriushkajs`) — original `galberik-userland` exploit
+- **mja00** — stale-GPU-PTE / PF_ROUTE KASLR writeup and stability ideas
+- **xS3Cx / AniketosHEN** — **AlexZero**, **Andriushka.exe (`negus_fire`)** and contributors
+- **ps5-payload-dev / elfldr** — John Törnblom and contributors
+- **EchoStretch / sleirsgoevy** (kstuff-lite), **drakmor** (ShadowMountPlus),
+  **astrelsky** (libhijacker), **buzzer-re** (NineS), **timytookatimber**,
+  **5a796d**, and all upstream contributors
+
+See [`CREDITS.md`](CREDITS.md) for full links and attribution.
+
+## License
+
+MIT — see [`LICENSE`](LICENSE).
