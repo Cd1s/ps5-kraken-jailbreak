@@ -153,9 +153,8 @@ function inkjetShowBanner() {
   if (document.getElementById('kraken-banner')) return;
   const style = document.createElement('style');
   style.textContent =
-    '#kraken-banner{display:block;width:100%;max-width:560px;height:auto;' +
-    'margin:0 auto 12px;border:1px solid #26343e;border-radius:8px;' +
-    'box-shadow:0 0 18px rgba(60,190,220,0.16);}';
+    '#kraken-banner{display:block;width:calc(100% + 40px);max-width:none;height:auto;' +
+    'margin:-18px -20px 12px;border:0;border-radius:0;}';
   document.head.appendChild(style);
   const panel = document.getElementById('inkjet');
   if (!panel) return;
