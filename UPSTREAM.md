@@ -22,6 +22,6 @@ Inkjet + AniketosHEN so end users get a small, clear folder to run.
 
 ## Bundled bootstrapper
 
-- `bootstrapper.elf.lzma` — 8,261,133 bytes, LZMA-compressed source-rebuilt AniketosHEN bootstrapper
-- SHA-1 recorded in `artifacts/aniketoshen-1400/bootstrapper.elf.sha1`
+- `bootstrapper.elf.lzma` — 8,265,350 bytes, LZMA-compressed source-rebuilt AniketosHEN bootstrapper
+- Unpacked `bootstrapper.elf` SHA-1: `cebaa622c6e36789159c384cb668dc8681f64fb0` (also recorded in `artifacts/aniketoshen-1400/bootstrapper.elf.sha1`)
 - Unpacked automatically by `host.py` / `Tester/server.py` to `artifacts/aniketoshen-1400/bootstrapper.elf`

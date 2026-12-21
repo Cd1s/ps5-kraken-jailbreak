@@ -22,16 +22,18 @@
 >
 > This is experimental software. **AniketosHEN officially supports PS5
 > 4.03–13.60**; our 14.00 / 14.10 bootstrapper is a locally patched port.
-> Preliminary investigation points at the HEN/system-partition side:
-> AniketosHEN remounts `/system` and `/system_ex` read-write with `async`
-> metadata, force-unmounts `/update`, and this port loads its patched built-in
-> `kstuff` on 14.x. A crash or hard power-cut while HEN is active can leave the
-> system unable to boot normally. The exact cause is still under investigation.
+> The current Kraken bootstrapper reduces the system-partition risk: it flushes
+> writes, restores `/system` and `/system_ex` read-only after writing its
+> assets, unmounts `/update` gracefully, and skips the experimental built-in
+> `kstuff` on 14.x. The exact cause of the reported Safe Mode loops is still
+> under investigation, so a crash or hard power-cut may still leave the system
+> unable to boot normally.
 >
 > **Before you start:** back up your saves/user data (USB drive) and keep the
 > official **PS5UPDATE.PUP** for your current firmware handy in case Safe Mode
 > needs a reinstall. Prefer a normal **PS menu power-off** over unplugging the
-> console or hard power-cycling while HEN is running.
+> console or hard power-cycling while HEN is running, and avoid Rest Mode until
+> resume is verified.
 
 ---
 
@@ -219,7 +221,7 @@ No YouTube, no jailbreak USB, no developer kit.
 | `Jailbreak failed` / tail miss | **Normal known limitation.** Close and reopen User's Guide, then press **Jailbreak** again. It may take several attempts; reboot helps after repeated misses |
 | `Load HEN` does not work | Check the host terminal for `AUTO-HEN` lines and make sure `artifacts/aniketoshen-1400/bootstrapper.elf` is unpacked; after it says **sent**, back out to Home |
 | HEN overlay/Toolbox missing | Back out of User’s Guide to Home and wait ~10 s — the daemon injects Toolbox only when no app is running. If the log says `Toolbox not ready after 45 s`, Guide stayed open too long. Check ports 9021/9048; HEN can be reloaded while 9021 is alive |
-| Safe Mode after power-cycle / only Reset available | **Known alpha risk — reset/reinstall deletes all user content.** Capture the error code/photo and report in an issue. Try Sony’s non-destructive recovery first if options are available (power off 20 min, Clear Cache, Rebuild Database, Repair Console Storage). If only **Reset PS5 (Reinstall System Software)** is selectable, all user data will be erased and the firmware may change |
+| Safe Mode after power-cycle / only Reset available | **Known alpha risk — reset/reinstall deletes all user content.** The current bootstrapper flushes writes, restores `/system`/`/system_ex` read-only and skips built-in kstuff on 14.x. Capture the error code/photo and report in an issue. Try Sony’s non-destructive recovery first if options are available (power off 20 min, Clear Cache, Rebuild Database, Repair Console Storage). If only **Reset PS5 (Reinstall System Software)** is selectable, all user data will be erased and the firmware may change |
 | Another app cannot reach the internet | Restore PS5 DNS to **Automatic** after HEN is loaded |
 | Unsupported firmware | Only **14.00** and **14.10** are supported |
 
