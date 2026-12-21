@@ -24,10 +24,11 @@
 > 4.03–13.60**; our 14.00 / 14.10 bootstrapper is a locally patched port.
 > The current Kraken bootstrapper reduces the system-partition risk: it flushes
 > writes, restores `/system` and `/system_ex` read-only after writing its
-> assets, unmounts `/update` gracefully, and skips the experimental built-in
-> `kstuff` on 14.x. The exact cause of the reported Safe Mode loops is still
-> under investigation, so a crash or hard power-cut may still leave the system
-> unable to boot normally.
+> assets, unmounts `/update` gracefully, and skips the embedded `kstuff-lite`
+> on 14.x. An optional experimental `kstuff-ng` no-TF payload is documented
+> below (it is not auto-loaded by Inkjet in this release). The exact cause of
+> the reported Safe Mode loops is still under investigation, so a crash or
+> hard power-cut may still leave the system unable to boot normally.
 >
 > **Before you start:** back up your saves/user data (USB drive) and keep the
 > official **PS5UPDATE.PUP** for your current firmware handy in case Safe Mode
@@ -170,13 +171,57 @@ After HEN is running open **Settings → ★Debug Settings** from Home.
 
 ---
 
+## Experimental kstuff-ng no-TF payload (14.x)
+
+Kraken now also ships an **optional, experimental** kstuff-ng payload at:
+
+`artifacts/kstuff/kstuff-ng-14.10-notf-fpkgp2.elf`  
+SHA-256: `08a2591cfd2608186508646c9c4d0b3a38d36d8554cb71a3e0887d2cced42e04`
+
+**Current status — be fully aware:**
+
+- **It is not auto-loaded by Inkjet's Load HEN button in this release.** The
+  bundled AniketosHEN bootstrapper still skips its embedded kstuff-lite on
+  14.x. To use kstuff-ng now, send the ELF raw to TCP `9021` after **Jailbreak**
+  succeeds, then press **Load HEN** (or send the bootstrapper) as usual. See
+  [`artifacts/kstuff/README.md`](artifacts/kstuff/README.md) for the manual
+  command and full details.
+- **Verified on retail PS5 14.00 only:** kstuff-ng printed
+  `Welcome To Kstuff NG 1.05` / `PlayStation 5 FW: 14.00 (Retail)`, patched
+  `SceShellUI`, reported `FPKG patch installed successfully (1/0)`, and HEN
+  booted on top. A live byte check confirmed **35/35 SceShellCore patch
+  entries** matched the expected 14.00 retail table — evidence is in
+  [`artifacts/kstuff/VERIFICATION.md`](artifacts/kstuff/VERIFICATION.md).
+  `services.kstuff=true` alone is a HEN marker, not proof.
+- **fPKG is not yet proven end-to-end:** the patch reported installed and the
+  live ShellCore patch bytes are verified, but an actual fPKG install/mount had
+  not yet been confirmed on this console when this payload was published.
+- **Older branch build:** the binary is from `mja00/kstuff-ng` branch
+  `feat/14.00-no-tf` commit `ceb9959`, bundled by
+  `thelogicalgate/PS5-TLG-Jailbreak`. Later branch HEAD `a63e702` has eight
+  extra fixes that are **not yet tested here**; no-TF mode also omits some
+  normal debug-register/crypto hooks, so full upstream kstuff parity is not
+  claimed. 14.10 is not yet confirmed for this copy.
+- **Alpha risk unchanged:** the Safe Mode/user-data-loss warning above still
+  applies.
+
+Credit: **EchoStretch, Drakmor, Pharaoh2k, ArkSama and Fuuko** for kstuff-ng
+(built on sleirsgoevy's kstuff); **mja00** for the `feat/14.00-no-tf` branch
+and P2 FPKG hook; **thelogicalgate / PS5-TLG-Jailbreak** for bundling and
+distributing the prebuilt artifact. GPL-3.0 — see
+[`artifacts/kstuff/LICENSE`](artifacts/kstuff/LICENSE).
+
+---
+
 ## Retries are normal (known tail-miss limitation)
 
 The exploit has a probabilistic first stage — the **fd-table tail reclaim**.
 It does **not** succeed every time, and a first-try hit is not guaranteed.
-When the first tail page is missing, `probe757` now automatically attempts a
-**second tail retirement** in the same run (table B) before giving up; this
-improves the odds, but retries can still be needed.
+When the first candidate tail page misses, `probe757` tries other candidate
+tail pages found in the same run (currently up to 3) before giving up. The
+older **table-B second-retirement** retry is currently disabled because
+`RLIMIT_NOFILE` prevents the next table from retiring on 14.00. Retries can
+still be needed.
 
 If Jailbreak fails (Inkjet says `Jailbreak failed (...)`, or the host log shows
 `leak=none` / `ready=0` / a tail miss):
@@ -258,6 +303,9 @@ User's Guide WebView
 - `Load HEN` sends/boots the source-rebuilt **AniketosHEN** bootstrapper.
 - `probe757` scans all matching fd-table pages and injects/restores every target
   (multi-target), which removes the old single-table-page miss.
+- `artifacts/kstuff/kstuff-ng-14.10-notf-fpkgp2.elf` is an optional experimental
+  no-TF kstuff-ng payload (tested on 14.00, loaded separately over TCP 9021;
+  not yet auto-loaded by Inkjet). See `artifacts/kstuff/README.md`.
 - The Kraken banner is inserted after a successful **Jailbreak**, keeping the
   pre-exploit DOM/heap layout identical to the calibrated one.
 
@@ -275,8 +323,13 @@ Inkjet/Kraken packaging and launcher: **MotoSquid**.
 Built on the work of the PS5 homebrew community:
 
 - **Andrew-dll** (`@Andriushkajs`) — original `galberik-userland` exploit
-- **mja00** — stale-GPU-PTE / PF_ROUTE KASLR writeup and stability ideas
+- **mja00** — stale-GPU-PTE / PF_ROUTE KASLR writeup, stability ideas, and the
+  `kstuff-ng` `feat/14.00-no-tf` branch / P2 FPKG hook
 - **xS3Cx / AniketosHEN** — **AlexZero**, **Andriushka.exe (`negus_fire`)** and contributors
+- **EchoStretch, Drakmor, Pharaoh2k, ArkSama and Fuuko** — kstuff-ng (built on
+  sleirsgoevy's original kstuff)
+- **thelogicalgate / PS5-TLG-Jailbreak** — bundling/distributing the prebuilt
+  kstuff-ng no-TF artifact
 - **ps5-payload-dev / elfldr** — John Törnblom and contributors
 - **EchoStretch / sleirsgoevy** (kstuff-lite), **drakmor** (ShadowMountPlus),
   **astrelsky** (libhijacker), **buzzer-re** (NineS), **timytookatimber**,

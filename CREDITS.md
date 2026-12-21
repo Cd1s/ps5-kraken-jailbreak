@@ -39,6 +39,18 @@ Inkjet / Kraken would not exist without the PS5 homebrew community. Thank you!
 - **[ps5-payload-dev](https://github.com/ps5-payload-dev/elfldr)** — elfldr /
   PS5 Payload SDK (John Törnblom and contributors)
 
+## kstuff-ng no-TF payload (experimental)
+
+- **[EchoStretch / kstuff-ng](https://github.com/EchoStretch/kstuff-ng)** —
+  next-generation kstuff built on sleirsgoevy's original kstuff; authors
+  **EchoStretch, Drakmor, Pharaoh2k, ArkSama and Fuuko** (GPL-3.0).
+- **[mja00 / kstuff-ng `feat/14.00-no-tf`](https://github.com/mja00/kstuff-ng/tree/feat/14.00-no-tf)** —
+  no-TF 14.xx startup path and experimental P2 FPKG `verifyImage` hook
+  (commit `ceb9959` used for the bundled artifact).
+- **[thelogicalgate / PS5-TLG-Jailbreak](https://github.com/thelogicalgate/PS5-TLG-Jailbreak)** —
+  bundled and distributed the prebuilt `kstuff-ng-14.10-notf-fpkgp2.elf`
+  artifact; Kraken redistributes the unmodified ELF with its GPL-3.0 license.
+
 ## Research archive
 
 Deep exploit notes, calibration data, logs and historical probes:

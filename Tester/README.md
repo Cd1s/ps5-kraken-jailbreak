@@ -59,6 +59,11 @@ How HEN loads without the server reaching the console:
    reopen User's Guide and try again; it can take several attempts.
 7. Restore DNS to Automatic afterwards if desired.
 
+> **kstuff-ng note:** the Tester server currently auto-sends only the
+> AniketosHEN bootstrapper. The optional experimental kstuff-ng no-TF payload
+> under `artifacts/kstuff/` is not auto-loaded by the Tester flow yet; see the
+> main README and `artifacts/kstuff/README.md` for its status/caveats.
+
 Tester prompt example:
 
 > PS5 14.00 test: set your PS5 DNS to **`<SERVER_IP>`** (Manual, secondary
