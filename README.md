@@ -12,6 +12,27 @@
 
 </div>
 
+> [!WARNING]
+> ### ⚠️ EARLY ALPHA / BETA — BACK UP YOUR USER DATA FIRST
+> There are community reports on **PS5 14.00 and 14.10** where, after a
+> power-cycle, the console boots into **Safe Mode** with most options greyed
+> out and only **Reset PS5 (Reinstall System Software)** selectable. A reset or
+> reinstall **deletes all user content** (saves, screenshots, installed games,
+> accounts) and may change your firmware.
+>
+> This is experimental software. **AniketosHEN officially supports PS5
+> 4.03–13.60**; our 14.00 / 14.10 bootstrapper is a locally patched port.
+> Preliminary investigation points at the HEN/system-partition side:
+> AniketosHEN remounts `/system` and `/system_ex` read-write with `async`
+> metadata, force-unmounts `/update`, and this port loads its patched built-in
+> `kstuff` on 14.x. A crash or hard power-cut while HEN is active can leave the
+> system unable to boot normally. The exact cause is still under investigation.
+>
+> **Before you start:** back up your saves/user data (USB drive) and keep the
+> official **PS5UPDATE.PUP** for your current firmware handy in case Safe Mode
+> needs a reinstall. Prefer a normal **PS menu power-off** over unplugging the
+> console or hard power-cycling while HEN is running.
+
 ---
 
 ## What is this?
@@ -198,6 +219,7 @@ No YouTube, no jailbreak USB, no developer kit.
 | `Jailbreak failed` / tail miss | **Normal known limitation.** Close and reopen User's Guide, then press **Jailbreak** again. It may take several attempts; reboot helps after repeated misses |
 | `Load HEN` does not work | Check the host terminal for `AUTO-HEN` lines and make sure `artifacts/aniketoshen-1400/bootstrapper.elf` is unpacked; after it says **sent**, back out to Home |
 | HEN overlay/Toolbox missing | Back out of User’s Guide to Home and wait ~10 s — the daemon injects Toolbox only when no app is running. If the log says `Toolbox not ready after 45 s`, Guide stayed open too long. Check ports 9021/9048; HEN can be reloaded while 9021 is alive |
+| Safe Mode after power-cycle / only Reset available | **Known alpha risk — reset/reinstall deletes all user content.** Capture the error code/photo and report in an issue. Try Sony’s non-destructive recovery first if options are available (power off 20 min, Clear Cache, Rebuild Database, Repair Console Storage). If only **Reset PS5 (Reinstall System Software)** is selectable, all user data will be erased and the firmware may change |
 | Another app cannot reach the internet | Restore PS5 DNS to **Automatic** after HEN is loaded |
 | Unsupported firmware | Only **14.00** and **14.10** are supported |
 
