@@ -418,6 +418,21 @@ function inkjetInit() {
   if (globalThis.AUTO_JAILBREAK === true) {
     setTimeout(inkjetStartJailbreak, 50);
   }
+  try {
+    var hxhr = new XMLHttpRequest();
+    hxhr.open('GET', '/hen/status?t=' + Date.now(), true);
+    hxhr.onload = function () {
+      try {
+        var st = JSON.parse(hxhr.responseText);
+        if (st && (st.state === 'live' || st.state === 'done')) {
+          inkjet.jailbroken = true;
+          if (inkjet.henBtn) { inkjet.henBtn.hidden = false; }
+          inkjetSetHenReady(st.message ? (st.message + ' Press Reload HEN, or go to Home for the Toolbox.') : undefined);
+        }
+      } catch (ignore) {}
+    };
+    hxhr.send();
+  } catch (ignore) {}
 }
 
 if (document.readyState === 'loading') {
