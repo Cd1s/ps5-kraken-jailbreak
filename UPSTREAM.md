@@ -43,4 +43,12 @@ a small, clear folder to run.
 - GPL-3.0; see `artifacts/kstuff/LICENSE`, `README.md` and `VERIFICATION.md`.
 - **Not auto-loaded by Inkjet `Load HEN` / `Tester/server.py` yet**: it was
   manually sent raw over TCP `9021` before loading the HEN bootstrapper.
-  Verified on retail 14.00 only; fPKG install/mount not yet confirmed.
+- The shipped `ceb9959` copy was verified on retail 14.00: core startup,
+  35/35 ShellCore patches, and FPKG upload/install (two packages) work, but
+  fake-SELF fPKG launch is not working yet (`CE-100096-6` EICV /
+  `CE-100008-9` ENOEXEC). Newer branch HEAD `a63e702` was also built/tested:
+  stable alone on 14.00, but with HEN ShellUI crashed ~6 s after Toolbox
+  injection; it is not the default artifact.
+- Independent third-party 14.10 verification: `LNKtwo` built `a63e702` and
+  confirmed the FPKG patch installs on retail 14.10 with console healthy
+  (EchoStretch/kstuff-ng issue #89); 14.10 launch/mount remains untested.

@@ -50,6 +50,11 @@ Inkjet / Kraken would not exist without the PS5 homebrew community. Thank you!
 - **[thelogicalgate / PS5-TLG-Jailbreak](https://github.com/thelogicalgate/PS5-TLG-Jailbreak)** —
   bundled and distributed the prebuilt `kstuff-ng-14.10-notf-fpkgp2.elf`
   artifact; Kraken redistributes the unmodified ELF with its GPL-3.0 license.
+- **[LNKtwo](https://github.com/LNKtwo)** — independent self-build of `a63e702`
+  and retail 14.10 verification reported in
+  [EchoStretch/kstuff-ng issue #89](https://github.com/EchoStretch/kstuff-ng/issues/89).
+- **[drakmor / LibProsperoPKG](https://github.com/drakmor/LibProsperoPKG)** —
+  `HomebrewTest.pkg` test package used for the 14.00 FPKG install/launch tests.
 
 ## Research archive
 

@@ -186,29 +186,40 @@ SHA-256: `08a2591cfd2608186508646c9c4d0b3a38d36d8554cb71a3e0887d2cced42e04`
   succeeds, then press **Load HEN** (or send the bootstrapper) as usual. See
   [`artifacts/kstuff/README.md`](artifacts/kstuff/README.md) for the manual
   command and full details.
-- **Verified on retail PS5 14.00 only:** kstuff-ng printed
+- **Verified on retail PS5 14.00:** kstuff-ng printed
   `Welcome To Kstuff NG 1.05` / `PlayStation 5 FW: 14.00 (Retail)`, patched
   `SceShellUI`, reported `FPKG patch installed successfully (1/0)`, and HEN
   booted on top. A live byte check confirmed **35/35 SceShellCore patch
   entries** matched the expected 14.00 retail table — evidence is in
   [`artifacts/kstuff/VERIFICATION.md`](artifacts/kstuff/VERIFICATION.md).
   `services.kstuff=true` alone is a HEN marker, not proof.
-- **fPKG is not yet proven end-to-end:** the patch reported installed and the
-  live ShellCore patch bytes are verified, but an actual fPKG install/mount had
-  not yet been confirmed on this console when this payload was published.
-- **Older branch build:** the binary is from `mja00/kstuff-ng` branch
-  `feat/14.00-no-tf` commit `ceb9959`, bundled by
-  `thelogicalgate/PS5-TLG-Jailbreak`. Later branch HEAD `a63e702` has eight
-  extra fixes that are **not yet tested here**; no-TF mode also omits some
-  normal debug-register/crypto hooks, so full upstream kstuff parity is not
-  claimed. 14.10 is not yet confirmed for this copy.
+- **fPKG install works, launch is not working yet:** two packages
+  (`HomebrewTest.pkg` from LibProsperoPKG and a pkgkit rebuild) install through
+  HEN/ShellUI and appear as Home tiles, but fake-SELF launch still fails
+  (`CE-100096-6` EICV / `CE-100008-9` ENOEXEC). Likely cause: no-TF omits the
+  normal FSELF / `execve` / `dynlib_load_prx` / `get_self_auth_info` hooks.
+- **Newer branch `a63e702` tested, not default:** a local 14.00 build was
+  stable alone (no HEN), but with HEN it booted normally and then SceShellUI
+  crashed ~6 s after Toolbox injection. The shipped `ceb9959` artifact stayed
+  healthy with HEN in a separate run.
+- **Independent 14.10 report:** third-party tester **LNKtwo** independently
+  built `a63e702` and confirmed the FPKG patch installs on retail **14.10**
+  with responsive `9021/9048` and no panic/wedge (EchoStretch/kstuff-ng issue
+  #89). 14.10 launch/mount is still untested; that report also notes separate
+  14.10 Payload Manager/folder homebrew/stability gaps.
+- **Older branch build shipped:** this artifact is from `mja00/kstuff-ng`
+  branch `feat/14.00-no-tf` commit `ceb9959`, bundled by
+  `thelogicalgate/PS5-TLG-Jailbreak`; no-TF omits normal debug-register/crypto
+  hooks, so full upstream kstuff parity is not claimed.
 - **Alpha risk unchanged:** the Safe Mode/user-data-loss warning above still
   applies.
 
 Credit: **EchoStretch, Drakmor, Pharaoh2k, ArkSama and Fuuko** for kstuff-ng
 (built on sleirsgoevy's kstuff); **mja00** for the `feat/14.00-no-tf` branch
 and P2 FPKG hook; **thelogicalgate / PS5-TLG-Jailbreak** for bundling and
-distributing the prebuilt artifact. GPL-3.0 — see
+distributing the prebuilt artifact; **LNKtwo** for independent 14.10
+verification (kstuff-ng issue #89); **drakmor / LibProsperoPKG** for the
+`HomebrewTest.pkg` test package. GPL-3.0 — see
 [`artifacts/kstuff/LICENSE`](artifacts/kstuff/LICENSE).
 
 ---

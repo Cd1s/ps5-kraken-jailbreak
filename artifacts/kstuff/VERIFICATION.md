@@ -96,15 +96,107 @@ The matching offsets include the PS4/PS5 PKG installer patches
 `+0x36792d`, `+0x7d3388`, `+0x7d70f2`, `+0x7db700`) and launch/debug patches;
 all 35 entries from `shellcore_patches/14_00.h` are live.
 
-## Caveats / what is not yet proven
+## Follow-up findings — later 2026-12-21
 
-- This is the older TLG-bundled commit `ceb9959`; mja00's branch HEAD
-  `a63e702` has 8 later fixes (kmalloc pool refill/grow, P2 lock verification
-  and `SblPfs:sx` byte-order fix, clearkey/key-index hooks). The latest build
-  is not yet tested.
-- kstuff-ng reported `FPKG patch installed successfully (1/0)` and the live
-  ShellCore patches above are verified, but no actual fPKG installation/mount
-  had been confirmed on this console when this artifact was published.
-  `services.kstuff=true` alone is a HEN marker, not proof; the evidence above
-  is the proof.
-- Verified on retail 14.00 only; 14.10 is not yet confirmed for this copy.
+### Newer branch build (`feat/14.00-no-tf` HEAD `a63e702`) on retail 14.00
+
+A local build was made from the same upstream branch at its current HEAD
+`a63e7024621127333d69ddd2f0e7bcb8fc41ea44` (the eight later fixes beyond the
+shipped `ceb9959` artifact) with the same flags
+(`KSTUFF_KELF_NO_TF=1 FPKG_FW_14_PLUS=1 KSTUFF_FPKG_P2=1`):
+
+- Local test build: 2,036,800 bytes, SHA-256
+  `57bc2b32fc2de1fd61c9ba835de426f321c16ea199e02c11b1bb10cdc66e1083`
+  (not shipped as the default artifact yet).
+- **Alone (no HEN):** printed the same kstuff banner/patch messages, stayed
+  resident, console stayed alive (`PING_OK`), TCP `9021` open, `5055` closed.
+- **With AniketosHEN:** HEN booted on top in 6.8 s with ports
+  `9021/5055/9048` open (`boot level normal (previous safe)`), **but SceShellUI
+  crashed ~6 s after Toolbox injection** (`CE-108262-9`, `shellui:false`).
+  The shipped older `ceb9959` artifact booted with HEN and stayed healthy in a
+  separate run.
+- **fPKG launch:** the newer build gets past the mount stage for a pkgkit-built
+  package, but launch still fails `CE-100008-9` (executable load/ENOEXEC);
+  HEN API launch returned `0x80020002`.
+
+### fPKG install/launch tests on retail 14.00 (no launch success yet)
+
+Test packages:
+
+- `HomebrewTest.pkg` from `drakmor/LibProsperoPKG` (1,062,161 bytes,
+  `PPSA99099`); upload/install through AniketosHEN/ShellUI succeeded
+  (`install -> 0x0`) and the app/Home tile appeared.
+- `HomebrewTest2.pkg` rebuilt with `ps5-pkgkit` v0.3.0 from the same source
+  (`PPSA99098`, `UP9000-PPSA99098_00-PROSPERO00000001`, 603,006 bytes,
+  SHA-256 `d80bfd5d9ac7a0a77f86180d2464a7c0a004b5603ac69ed8ed3030dd578fdc5b`);
+  uploaded/written to `/data/pkg/HomebrewTest2.pkg` and installed through
+  HEN/ShellUI with a Home tile.
+
+Launch results:
+
+- First API launch of `PPSA99099` hit `other_running` because another game
+  (`PPSA01325`) was running — not a kstuff failure.
+- Bundled `ceb9959` (P2 off): old package launch failed `CE-100096-6`
+  (`0x80020060`, EICV); pkgkit package API launch returned `0x80020002`.
+- Latest `a63e702` alone (no HEN): old package still `CE-100096-6` (EICV);
+  pkgkit package reached mount but launch failed `CE-100008-9`
+  (executable load/ENOEXEC).
+- Latest `a63e702` + HEN: ShellUI crashed ~6 s after Toolbox injection as above.
+
+Likely cause of launch failure: the no-TF build only hooks `SYS_getppid` (plus
+P2 `SYS_nmount`/`SYS_unmount` for ShellCore). Normal kstuff-ng also hooks
+`SYS_execve` / `SYS_dynlib_load_prx` / `SYS_get_self_auth_info` and arms the
+`fself` debug-register breakpoint hooks to validate fake-signed SELF eboots.
+No-TF omits those hooks, so a fake-SELF homebrew eboot fails to execute. This
+matches the upstream branch caveat that no-TF intentionally omits the normal
+debug-register/crypto hooks.
+
+**Conclusion at this update:** no-TF kstuff is proven for core startup, 35/35
+ShellCore patches, and the FPKG install / P2 mount path on 14.00, but
+**fake-SELF fPKG launch is not working yet**. “Fully working kstuff” needs this
+caveat, a no-TF FSELF implementation, or a retail-signed-eboot package test.
+
+### Independent 14.10 confirmation — EchoStretch/kstuff-ng issue #89
+
+Third-party tester **LNKtwo** independently built `a63e702` (Ubuntu 22.04,
+ps5-payload-sdk v0.50, SQLite 3.46.1; 2,030,272 bytes, SHA-256
+`c48d6d4201021f191d458f473f7da2de0a035021fa50e1ebfcf22ef17741f7cf`) and
+sent it raw over TCP `9021` on a **retail 14.10** console via Kraken
+`probe1410` + AniketosHEN 0.04w (issue:
+<https://github.com/EchoStretch/kstuff-ng/issues/89>). It printed:
+
+```
+Welcome To Kstuff NG 1.05
+PlayStation 5 FW: 14.10 (Retail)
+Patching shellui instance (pid 58)...
+Successfully patched SceShellUI (pid 58)
+Installing FPKG patch. Please wait...
+FPKG patch installed successfully (1/0).
+```
+
+The console stayed healthy (TCP 9021/9048 responsive, no panic/wedge). This is
+an independent confirmation that the `a63e702` no-TF FPKG patch installs on
+retail 14.10; **14.10 launch/mount was not tested**. The same report notes
+separate 14.10 gaps: AniketosHEN daemon/Payload Manager spawning fails silently
+for some payloads, folder-based homebrew has no Home tile (ShadowMountPlus /
+forwarder layer), and during the session two forced power-cycles were needed
+(TCP stack wedged after repeated payload spawns; one exploit-stage freeze before
+kstuff was loaded, no Safe Mode), after which immediate Jailbreak attempts hit
+not-enough-memory errors. These are not kstuff-confirmed faults, but are useful
+14.10 context.
+
+## Caveats / what is not yet proven (updated)
+
+- The shipped artifact remains the older TLG-bundled commit `ceb9959`; branch
+  HEAD `a63e702` was built/tested locally (14.00) and independently on 14.10
+  (FPKG patch install only). Neither run has yet proven fake-SELF fPKG launch.
+- The shipped `ceb9959` artifact was verified on retail **14.00** only; 14.10
+  has an independent `a63e702` patch-install report (issue #89) but not a
+  verified launch or a test of the shipped `ceb9959` binary.
+- No-TF mode omits normal debug-register/crypto hooks; full upstream kstuff
+  feature parity is not claimed. Its fPKG launch failure is consistent with
+  missing FSELF hooking rather than a proven install/mount fault.
+- `services.kstuff=true` alone is a HEN marker, not proof; the live ShellCore
+  byte check above is the proof for patch installation.
+- Not auto-loaded by Inkjet/Tester yet; still a manual raw TCP `9021` send.
+- Safe Mode/user-data-loss alpha warning remains in force.

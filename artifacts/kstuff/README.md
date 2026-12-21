@@ -53,6 +53,23 @@ over TCP `9021` on a probe-only boot (after **Jailbreak**, before loading HEN):
   matched the expected 14.00 retail `shellcore_patches/14_00.h` bytes. That
   live byte check is the proof — `services.kstuff=true` from AniketosHEN is
   only a HEN ready marker and can be set even when kstuff autoload is skipped.
+- **FPKG install works through HEN/ShellUI** for two test packages
+  (`HomebrewTest.pkg` from LibProsperoPKG and a pkgkit v0.3.0 rebuild); both
+  installed and appeared as Home tiles. **Launch is not working yet:** old
+  package fails `CE-100096-6` (EICV), the pkgkit package gets past mount on the
+  newer build but fails `CE-100008-9` (ENOEXEC/executable load). Likely cause:
+  no-TF omits normal `fself` / `execve` / `dynlib_load_prx` /
+  `get_self_auth_info` hooks, so fake-signed homebrew SELF eboots cannot be
+  validated/launched yet.
+- **Newer branch `a63e702` (built locally, not shipped as default):** stable
+  alone with no HEN on 14.00, but with AniketosHEN it booted normally and then
+  SceShellUI crashed ~6 s after Toolbox injection. The shipped `ceb9959`
+  artifact stayed healthy with HEN in a separate run.
+- **Independent 14.10 report:** `LNKtwo` built `a63e702` independently and
+  confirmed the FPKG patch installs on retail **14.10** with manageable console
+  health (EchoStretch/kstuff-ng issue #89). 14.10 launch/mount is still
+  untested, and that report also notes separate 14.10 Payload Manager/folder
+  homebrew/stability gaps. See [`VERIFICATION.md`](VERIFICATION.md).
 
 ## Current Inkjet/Kraken loading status — be aware
 
@@ -78,18 +95,25 @@ setup manually:
 
 ## Important caveats
 
-- **Older branch build:** this artifact is from commit `ceb9959`, not the
-  current `mja00/kstuff-ng` branch HEAD `a63e702`, which has eight later fixes
-  (kmalloc pool refill/grow, P2 lock verification/arming, `SblPfs:sx`
-  byte-order fix, clearkey/key-index hooks) that are **not yet tested here**.
+- **Older branch build shipped:** this artifact is from commit `ceb9959`, not
+  the current `mja00/kstuff-ng` branch HEAD `a63e702`, which has eight later
+  fixes (kmalloc pool refill/grow, P2 lock verification/arming, `SblPfs:sx`
+  byte-order fix, clearkey/key-index hooks). A local 14.00 test build of
+  `a63e702` was stable alone but crashed SceShellUI ~6 s after HEN Toolbox
+  injection; it is not the default artifact yet. See
+  [`VERIFICATION.md`](VERIFICATION.md).
 - **No-TF trade-off:** no-TF mode intentionally omits the normal
   debug-register/crypto hooks, so full upstream kstuff feature parity is not
-  claimed.
-- **fPKG not yet proven end-to-end:** the payload reports the FPKG patch
-  installed and the live ShellCore patch bytes were verified, but an actual
-  fPKG install/mount had not yet been confirmed on this console when this
-  artifact was published.
-- **14.00 tested only:** despite the `14.10` filename from the TLG bundle,
-  this copy was verified on retail **14.00** only; 14.10 is not yet confirmed.
+  claimed. This is also the likely reason fake-SELF fPKG packages fail at
+  launch (`CE-100096-6` / `CE-100008-9` / `ENOEXEC`) even though installation
+  and the P2 mount path work.
+- **fPKG install vs launch:** upload/install and Home tile creation are
+  verified on 14.00 with two packages. Actual fake-SELF **launch/mount to a
+  running app is not yet verified**.
+- **14.10 status:** the shipped `ceb9959` copy was verified on retail **14.00**
+  only. An independent third-party build of `a63e702` on retail 14.10 confirmed
+  the FPKG patch installs (`EchoStretch/kstuff-ng` issue #89); 14.10
+  launch/mount remains untested and separate 14.10 Payload Manager/folder
+  homebrew/stability gaps were reported.
 - **Alpha risk unchanged:** back up user data first and prefer normal PS-menu
   power-off; this does not remove the known Safe Mode/user-data-loss risk.
