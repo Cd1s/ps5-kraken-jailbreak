@@ -56,6 +56,19 @@ Inkjet / Kraken would not exist without the PS5 homebrew community. Thank you!
 - **[drakmor / LibProsperoPKG](https://github.com/drakmor/LibProsperoPKG)** —
   `HomebrewTest` test package source used for the 14.00 FPKG install/launch tests.
 
+## RetroArch PS5 folder build (release asset)
+
+- **[Mihawk / PS5_RetroArch](https://github.com/mihawk-99/PS5_RetroArch)** —
+  author of the PS5 RetroArch v4.7.0-beta-4 port, clean-room `libc.prx` shim,
+  Lapy and bundled build scripts (GPL-3.0-or-later, © 2026 Mihawk).
+- **RetroArch / libretro and all core/asset authors** — upstream RetroArch
+  1.22.2 and bundled cores/assets; exact source revisions, licence texts and
+  non-commercial terms are in `PPSA99169/licenses/README.txt` inside the
+  archive.
+- **Kraken** — canonical-NID `libc.prx` hash repair (`f8ef6543…`), folder
+  deployment and `mount-retro.elf`, and retail 14.00 validation. Build details
+  and caveats: [`artifacts/retroarch/README.md`](artifacts/retroarch/README.md).
+
 ## Research archive
 
 Deep exploit notes, calibration data, logs and historical probes:

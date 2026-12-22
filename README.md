@@ -245,6 +245,28 @@ see [`artifacts/kstuff/LICENSE`](artifacts/kstuff/LICENSE) and
 
 ---
 
+## RetroArch PS5 v4.7.0-beta-4 — 14.00 folder build
+
+Kraken also publishes a 14.00-tested **RetroArch PS5 v4.7.0-beta-4** folder
+build as a release asset:
+
+[`PS5_RetroArch-v4.7.0-beta-4-14.00-libcfix.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/PS5_RetroArch-v4.7.0-beta-4-14.00-libcfix.zip)
+(`1,549,823,020` bytes, SHA-256
+`224559828611288fdbadd677cf0a751e753aceebe72dc18436a3c993f3c96359`)
+
+- **Not a source rebuild:** upstream `mihawk-99/PS5_RetroArch`
+  `v4.7.0-beta-4` folder release with our canonical-NID **libc hash repair**
+  (`sce_module/libc.prx` `e6ff45d1…` → `f8ef6543…`), `config/frontend.cfg`
+  and `/data/homebrew/dev.conf`. `eboot.bin` is unchanged.
+- **Verified on retail PS5 14.00** with P3 kstuff + AniketosHEN 0.04w:
+  Vulkan/RADV XMB at 3840x2160, ~119–125 fps; WebUI and Lapy elevation worked.
+  No games/BIOS/keys are bundled; 14.10 untested; fPKG repacks are not yet the
+  working path.
+- Installation, `mount-retro.elf` helper, checksums, licences and caveats:
+  [`artifacts/retroarch/README.md`](artifacts/retroarch/README.md).
+
+---
+
 ## Retries are normal (known tail-miss limitation)
 
 The exploit has a probabilistic first stage — the **fd-table tail reclaim**.
@@ -389,6 +411,9 @@ Built on the work of the PS5 homebrew community:
 - **thelogicalgate / PS5-TLG-Jailbreak** — bundling/distributing the prebuilt
   kstuff-ng no-TF artifact
 - **ps5-payload-dev / elfldr** — John Törnblom and contributors
+- **Mihawk / PS5_RetroArch** — RetroArch PS5 v4.7.0-beta-4 port, clean-room
+  `libc.prx` shim and Lapy (GPL-3.0-or-later); RetroArch/libretro and core
+  authors; full notices in the archive's `licenses/` folder
 - **EchoStretch / sleirsgoevy** (kstuff-lite), **drakmor** (ShadowMountPlus),
   **astrelsky** (libhijacker), **buzzer-re** (NineS), **timytookatimber**,
   **5a796d**, and all upstream contributors

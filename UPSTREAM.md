@@ -24,6 +24,7 @@ a small, clear folder to run.
 - `Tester/server.py`, `Tester/README.md`
 - `artifacts/aniketoshen-1400/bootstrapper.elf.lzma` (auto-unpacked to `.elf` on first use)
 - `artifacts/kstuff/**` (optional experimental kstuff-ng no-TF payload, license and verification notes)
+- `artifacts/retroarch/**` (RetroArch v4.7.0-beta-4 14.00 folder build notes, libc hash fix, `mount-retro.elf` and checksums; full ZIP is a v1.1.0 release asset)
 
 ## Bundled bootstrapper
 
@@ -51,3 +52,25 @@ a small, clear folder to run.
 - Historical P2 artifact retained at `artifacts/kstuff/kstuff-ng-14.10-notf-fpkgp2.elf`
   (2,013,656 bytes, SHA-256 `08a2591cfd2608186508646c9c4d0b3a38d36d8554cb71a3e0887d2cced42e04`,
   unmodified TLG `ceb9959` copy; FPKG install worked but fake-SELF launch did not).
+
+## RetroArch PS5 v4.7.0-beta-4 folder build
+
+- Release asset: `PS5_RetroArch-v4.7.0-beta-4-14.00-libcfix.zip` —
+  `1,549,823,020` bytes, SHA-256
+  `224559828611288fdbadd677cf0a751e753aceebe72dc18436a3c993f3c96359`.
+- **Not source-rebuilt:** upstream `mihawk-99/PS5_RetroArch` v4.7.0-beta-4
+  folder release (`PS5_RetroArch-v4.7.0-beta-4.zip`, SHA-256
+  `31510fb32b1e0b2b3c41d1232f5730ec9d8e4c248c7d6b5a63adddd5f880a455`), with
+  `sce_module/libc.prx` replaced by our canonical-NID-hash repair
+  (`e6ff45d1…` → `f8ef6543…`), plus `config/frontend.cfg` and root `dev.conf`.
+  `eboot.bin` is unchanged (`22e1814e…`).
+- Verified on retail 14.00 with P3 kstuff + AniketosHEN 0.04w: Vulkan/RADV XMB
+  at 3840x2160, ~119–125 fps, WebUI port 6769 and Lapy elevation; no bundled
+  games/BIOS/keys; libretro game run not part of validation; 14.10 untested.
+- fPKG repacks (`RetroArch-alembic.pkg`, `RetroArch-v4.7.0-beta-4-fix.pkg`)
+  are not the working path yet: Alembic exits on read-only `/app0`, pkgkit
+  fails NAPS layout.
+- `artifacts/retroarch/mount-retro.elf` (SHA-256 `b0b923e3…`) mounts
+  `/data/homebrew/PPSA99169` to `/system_ex/app/PPSA99169` for this stack.
+- See `artifacts/retroarch/README.md` for installation, provenance, licences
+  and credits (Mihawk / PS5_RetroArch, RetroArch/libretro and core authors).
