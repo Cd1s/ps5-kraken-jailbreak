@@ -1,9 +1,9 @@
 // probe757 RELIABILITY PROBE (now the primary 14.00 probe)
 // New primary 14.00 probe: 576x16KiB donors per donor (9 MiB each, 18 MiB total)
-// filled with single writev syscalls, late split-free (P2 COW+GPUW+truncate
-// moved to R15 immediately before cap8192->16384 growth), cross-donor active
-// cap16k base target selection, early completion right after FD cleanup, and
-// failure reason reporting. All original P756 beacons are preserved.
+// filled with single writev syscalls, both P and P2 freed in R9 before the
+// cap4096->8192 growth (splitFree=false), cross-donor active cap16k base
+// target selection, early completion right after FD cleanup, and failure
+// reason reporting. All original P756 beacons are preserved.
 // Knobs: P756_EXP.reorderR9 / freeP2First / drainBytes / maxTailTries / retryBOnTailFail.
 // Adds all-tail-candidate scan/ranking, in-run next-tail fallback on P756F hit=-1
 // (P756FB mode=nextTail), and same-run table-B retry after tail fallback misses
@@ -58,7 +58,7 @@ const P756_EXP = {
   drainMapR: 3,         // round that maps/zeros the 512 MiB source
   drainWrites: {},      // disabled: drain experiments suppressed table victim reclaim
   drainBeforeFree: true, // drain before freeing victims (keep filler pages alive)
-  splitFree: true,      // true=late split: P COW+trunc in R9, P2 COW+GPUW+trunc in R15 right before cap16384 growth
+  splitFree: false,     // false=free both P and P2 (trunc0+trunc2) in R9 before table A growth; improves tail-reclaim odds
   skipNoTailGrow: true, // cap16384 cannot retire under RLIMIT_NOFILE<16384; skip dead +13 grow rounds
   maxTailTries: 3,      // max tail candidates tried per scan (including initial)
   retryBOnTailFail: false, // disabled until restore-before-grow is fixed; avoids corrupted cleanup
