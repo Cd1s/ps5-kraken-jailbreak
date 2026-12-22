@@ -18,7 +18,7 @@
 > power-cycle, the console boots into **Safe Mode** with most options greyed
 > out and only **Reset PS5 (Reinstall System Software)** selectable. A reset or
 > reinstall **deletes all user content** (saves, screenshots, installed games,
-> accounts) and may change your firmware.
+> accounts).
 >
 > This is experimental software. **AniketosHEN officially supports PS5
 > 4.03–13.60**; our 14.00 / 14.10 bootstrapper is a locally patched port.
@@ -302,7 +302,7 @@ that boot. Remember HEN is per-boot, so after rebooting repeat from step 4.
 | `Jailbreak failed` / tail miss | **Normal known limitation.** Close and reopen User's Guide, then press **Jailbreak** again. It may take several attempts. If the host log shows `submitR2=-1` / `errno=35`, or you have retried several times on one boot, do a normal PS power-cycle — see [F.A.Q.](#faq) |
 | `Load HEN` does not work | Check the host terminal for `AUTO-HEN` lines and make sure `artifacts/aniketoshen-1400/bootstrapper.elf` is unpacked; after it says **sent**, back out to Home |
 | HEN overlay/Toolbox missing | Back out of User’s Guide to Home and wait ~10 s — the daemon injects Toolbox only when no app is running. If the log says `Toolbox not ready after 45 s`, Guide stayed open too long. Check ports 9021/9048; HEN can be reloaded while 9021 is alive |
-| Safe Mode after power-cycle / only Reset available | **Known alpha risk — reset/reinstall deletes all user content.** The current bootstrapper flushes writes, restores `/system`/`/system_ex` read-only and skips built-in kstuff on 14.x. Capture the error code/photo and report in an issue. Try Sony’s non-destructive recovery first if options are available (power off 20 min, Clear Cache, Rebuild Database, Repair Console Storage). If only **Reset PS5 (Reinstall System Software)** is selectable, all user data will be erased and the firmware may change |
+| Safe Mode after power-cycle / only Reset available | **Known alpha risk — reset/reinstall deletes all user content.** The current bootstrapper flushes writes, restores `/system`/`/system_ex` read-only and skips built-in kstuff on 14.x. Capture the error code/photo and report in an issue. Try Sony’s non-destructive recovery first if options are available (power off 20 min, Clear Cache, Rebuild Database, Repair Console Storage). If only **Reset PS5 (Reinstall System Software)** is selectable, all user data will be erased |
 | Another app cannot reach the internet | Restore PS5 DNS to **Automatic** after HEN is loaded |
 | Unsupported firmware | Only **14.00** and **14.10** are supported |
 
