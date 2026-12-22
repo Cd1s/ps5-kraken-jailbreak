@@ -24,7 +24,7 @@ CONFIG_DIR = os.path.join(ROOT, "config")
 DNS_CONF = os.path.join(tempfile.gettempdir(), "galberik_dns.conf")
 DNS_SCRIPT = os.path.join(ROOT, "scripts", "fakedns.py")
 AUTO_HEN_DEFAULT = os.path.join(ROOT, "artifacts", "aniketoshen-1400", "bootstrapper.elf")
-PS5_IP = os.environ.get("PS5_IP", "192.168.1.185")
+PS5_IP = os.environ.get("PS5_IP", "")
 AUTO_HEN = True
 AUTO_HEN_CLI = AUTO_HEN_DEFAULT
 AUTO_HEN_ON_SUCCESS = False
@@ -427,6 +427,10 @@ def main():
     AUTO_HEN = not args.no_auto_hen
     AUTO_HEN_ON_SUCCESS = args.auto_hen_on_success
     AUTO_JAILBREAK = args.auto_jailbreak
+
+    if not PS5_IP and (AUTO_HEN or AUTO_HEN_ON_SUCCESS):
+        print("[LOG][WARN] --ps5 <PS5_IP> not set; HEN load will fail "
+              "(TCP 9021 target unknown). Pass --ps5 and re-run.", flush=True)
 
     try:
         port = int(args.port)

@@ -111,17 +111,22 @@ On a computer on the **same Wi-Fi/LAN as the PS5**:
 
 ### 2. Start the host on your computer
 
-Find your computer's LAN IP (for example `192.168.1.50`), then run:
+Find your computer's LAN IP (for example `192.168.1.50`) **and your PS5's LAN IP**
+(Settings → Network → Connection Status), then run:
 
 ```sh
 # macOS / Linux
-sudo python3 host.py --ip <YOUR-PC-IP>
+sudo python3 host.py --ip <YOUR-PC-IP> --ps5 <YOUR-PS5-IP> --auto-jailbreak --auto-hen-on-success
 ```
 
 ```powershell
 # Windows (open PowerShell as Administrator if port 443 needs elevation)
-py host.py --ip <YOUR-PC-IP>
+py host.py --ip <YOUR-PC-IP> --ps5 <YOUR-PS5-IP> --auto-jailbreak --auto-hen-on-success
 ```
+
+`--ps5` is required for the automatic **Load HEN** step to hit the right console
+(TCP 9021). Without it you'll see `AUTO-HEN: TCP 9021 did not open` and HEN
+never installs even when the exploit chain itself succeeds.
 
 Keep this terminal open. It serves the exploit page and fake DNS to your PS5.
 On the first **Load HEN**, it automatically unpacks the bundled 8 MB
