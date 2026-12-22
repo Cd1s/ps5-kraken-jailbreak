@@ -253,7 +253,7 @@ def auto_hen_worker(force=False):
                 set_hen_status("kstuff", "Sending P3 kstuff (%d MB) to the PS5..." %
                                (os.path.getsize(AUTO_KSTUFF_CLI) // (1024 * 1024)))
                 send_kstuff_to_9021(AUTO_KSTUFF_CLI)
-                set_hen_status("sending", "P3 kstuff sent; sending AniketosHEN bootstrapper...")
+                set_hen_status("sending", "P3 kstuff sent — back out to Home now (Circle/PS); sending AniketosHEN 2.1 bootstrapper...")
             else:
                 print("[LOG] AUTO-HEN: kstuff missing (continuing): %s" % AUTO_KSTUFF_CLI, flush=True)
         with open(AUTO_HEN_CLI, "rb") as fp:
@@ -267,7 +267,7 @@ def auto_hen_worker(force=False):
         t0 = time.time()
         sock.sendall(data)
         sent_s = time.time() - t0
-        print("[LOG] AUTO-HEN: sent in %.2fs; back out to Home so HEN can inject the Toolbox; reading boot logs" % sent_s, flush=True)
+        print("[LOG] AUTO-HEN: sent in %.2fs; you should already be on Home so HEN can inject the Toolbox; reading boot logs" % sent_s, flush=True)
         set_hen_status("sent", "Bootstrapper sent in %.2fs — back out to Home now so HEN can inject the Toolbox." % sent_s)
         sock.settimeout(1.0)
         deadline = time.time() + 100

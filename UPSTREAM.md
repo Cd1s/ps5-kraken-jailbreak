@@ -28,10 +28,29 @@ a small, clear folder to run.
 
 ## Bundled bootstrapper
 
-- `bootstrapper.elf.lzma` — 8,260,598 bytes, LZMA-compressed source-rebuilt AniketosHEN bootstrapper (adds no-TF kstuff process detection)
-- Unpacked `bootstrapper.elf` SHA-1: `8c9efcc4341ddda0cbd9c26cfbef48c92cde47e4` (also recorded in `artifacts/aniketoshen-1400/bootstrapper.elf.sha1`)
+- Source: **AniketosHEN 2.1** upstream commit `e33328e7b67ea15b481fcc26673cc724ef4a7c54`
+  (`Andrew-dll/AniketosHEN_2.0`), source-rebuilt with local 14.00/Kraken fixes.
+- `bootstrapper.elf.lzma` — 7,706,001 bytes, SHA-256
+  `1f244154e3109d9a507900ed8862de0227a8ed1a2da60f8aa5149d0d13ac0b3c`
+- Unpacked `bootstrapper.elf` — 43,385,608 bytes, SHA-1
+  `172ffc0272450022ec6c2cd4ae9f55c40a2b26bb` (also in
+  `artifacts/aniketoshen-1400/bootstrapper.elf.sha1`), SHA-256
+  `d0f2edaafb35b43273259eb36dd49843b6ca93af2562bd259f66414744516f57`
+- Source-built wrapper `AniketosHEN.elf` — 8,232,176 bytes, SHA-256
+  `e81cfee08bae1e774b688915aaa8da0ddbca26fa6412ae0439909ad5b11e0c6a`
+  (Kraken `host.py` sends `bootstrapper.elf` directly to TCP 9021)
+- Port patch: `artifacts/aniketoshen-1400/aniketoshen-2.1-1400-port.patch`
+  (kstuff process fallback/honor user override, no-TF wait, graceful `/update`
+  unmount + read-only `/system`/`/system_ex` restore, parent-dir fsync, payload
+  mprotect fallback, daemon ShellUI watchdog re-injection).
 - Unpacked automatically by `host.py` / `Tester/server.py` to `artifacts/aniketoshen-1400/bootstrapper.elf`
-- Tested on retail 14.00 with the P3 kstuff payload: boot reached TCP 9021/5055/9048 and logged `kstuff already running (mprotect or process) -- skip launch`; 14.10 remains untested.
+  when only the `.lzma` is present.
+- Tested on retail 14.00 with the P3 kstuff payload: fresh boot -> Jailbreak ->
+  Load HEN reached TCP 5055/9048, `.boot_state phase=running`, health
+  `shellui:true`, x5guard diagnostics 45/45 components with 0 misses, payload
+  autostart (`mount-retro.elf`) ran, RetroArch launch/close/relaunch succeeded,
+  and forced ShellUI restart recovered via the watchdog (~15 s). 14.10 remains
+  untested. Details: `artifacts/aniketoshen-1400/README.md`.
 
 ## Experimental kstuff-ng payload — P3
 

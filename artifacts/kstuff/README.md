@@ -70,9 +70,11 @@ On a retail PS5 `CFI-7119 B01X` on firmware `14.00`:
   `FPKG patch installed successfully (1/0).`
 - P3 FSELF hooks stay resident (`P3 segment emulated` / `P3 block emulated` /
   `P3 finalize return` during fake-SELF loading).
-- The console stays alive and AniketosHEN 0.04w boots on top, skipping its
-  built-in kstuff via the live-process check:
-  `kstuff already running (mprotect or process) -- skip launch`.
+- The console stays alive and AniketosHEN boots on top, skipping its
+  built-in kstuff via the live-process check (`kstuff already running (mprotect
+  or process) -- skip launch`). Originally verified with 0.04w and re-verified
+  with the AniketosHEN 2.1 14.00 port (P3 patched `SceShellUI`, HEN reached
+  `shellui:true`, RetroArch launch/close/relaunch succeeded).
 - **RetroArch/libretro core loading works with this build.** A direct-memory
   probe confirmed `sceKernelMprotect(addr, len, PROT_READ|PROT_EXEC)` now returns
   `0` (previously `0x8002000d` / EACCES / errno 13). RetroArch v4.7.0-beta-4
@@ -122,8 +124,9 @@ PY
 ```
 
 Then press **Load HEN** (or send the AniketosHEN bootstrapper over TCP `9021`)
-and back out to Home promptly so Toolbox can inject. The bundled bootstrapper
-still skips its embedded kstuff-lite on 14.x.
+and **immediately back out to Home** (Circle/PS) so Toolbox can inject before
+the bootstrapper runs. The bundled bootstrapper still skips its embedded
+kstuff-lite on 14.x.
 
 ## Important caveats
 

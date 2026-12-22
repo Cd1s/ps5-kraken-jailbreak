@@ -62,7 +62,8 @@ retail PS5 14.00 (after a factory reset/reinstall).
 
 ## Verification
 
-- Fresh retail PS5 **14.00**, P3 kstuff + AniketosHEN 0.04w.
+- Fresh retail PS5 **14.00**, P3 kstuff + AniketosHEN (originally 0.04w;
+  launch/close/relaunch re-verified with the AniketosHEN 2.1 14.00 port).
 - Deployed `sce_module/libc.prx` verified as `f8ef6543…`; `eboot.bin` matches
   upstream `22e1814e…`.
 - RetroArch 1.22.2 ran the Vulkan/RADV XMB on `PlayStation 5 GPU (RADV NAVI21)`

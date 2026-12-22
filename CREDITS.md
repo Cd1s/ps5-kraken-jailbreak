@@ -18,10 +18,11 @@ Inkjet / Kraken would not exist without the PS5 homebrew community. Thank you!
 
 ## HEN stack
 
-- **[xS3Cx / AniketosHEN](https://github.com/xS3Cx/AniketosHEN)** —
+- **[Andrew-dll / AniketosHEN 2.1](https://github.com/Andrew-dll/AniketosHEN_2.0)** —
+  **Andrew-dll** — AniketosHEN 2.1 source used for the Kraken 14.00 port.
+  Lineage/credits also include **[xS3Cx / AniketosHEN](https://github.com/xS3Cx/AniketosHEN)** —
   **AlexZero** (author/maintainer) and **Andriushka.exe (`negus_fire`)**
-  (co-author/maintainer) — the HEN stack ported to 14.00 for Kraken.
-  AniketosHEN is built on:
+  (co-author/maintainer), and contributors the HEN stack is built on:
   - [OnionHEN](https://github.com/aydencharles/onionHEN) — 麒麟 / 0xp0co & contributors
   - [etaHEN](https://github.com/LightningMods/etaHEN) — LightningMods
   - [GoldHEN](https://github.com/GoldHEN/GoldHEN) — SiSTR0

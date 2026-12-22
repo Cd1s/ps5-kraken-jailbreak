@@ -108,8 +108,8 @@ Useful derived metrics after a test round:
 ## 4. How many testers can this support?
 
 Each **miss** downloads only the page assets (~0.7 MB).
-Each **successful HEN load** additionally downloads the 46.5 MB
-`bootstrapper.elf`, so budget **~47 MB per successful test**.
+Each **successful HEN load** additionally downloads the 43.4 MB
+`bootstrapper.elf` (AniketosHEN 2.1 port), so budget **~44 MB per successful test**.
 
 | Server uplink | Concurrent HEN pulls (each finishes in ~) | Comfortable concurrent testers |
 |---:|---:|---:|
@@ -117,7 +117,7 @@ Each **successful HEN load** additionally downloads the 46.5 MB
 | 500 Mbps | 25 in ~20 s, 50 in ~40 s | ~30–50 |
 | 1 Gbps | 50 in ~20 s, 100 in ~40 s | ~50–100 |
 
-- DNS and HTTPS page traffic are tiny; **the 46.5 MB bootstrapper download is
+- DNS and HTTPS page traffic are tiny; **the 43.4 MB bootstrapper download is
   the bottleneck**.
 - 100–200 sequential testers are trivial at any of these speeds.
 - Recommended VPS for a public test round: **1–2 vCPU, 1–2 GB RAM, 1 Gbps**

@@ -20,14 +20,16 @@
 > reinstall **deletes all user content** (saves, screenshots, installed games,
 > accounts).
 >
-> This is experimental software. **AniketosHEN officially supports PS5
-> 4.03–13.60**; our 14.00 / 14.10 bootstrapper is a locally patched port.
-> The current Kraken bootstrapper reduces the system-partition risk: it flushes
-> writes, restores `/system` and `/system_ex` read-only after writing its
-> assets, unmounts `/update` gracefully, skips the embedded `kstuff-lite` on
-> 14.x, and detects an already-running no-TF kstuff process. An optional
-> experimental `kstuff-ng` no-TF P3 payload is documented below (it is not
-> auto-loaded by Inkjet in this release). The exact cause of
+> This is experimental software. Upstream **AniketosHEN 2.1** lists PS5
+> 13.60 as preferred and 14.00–14.23 with its embedded kstuff disabled; our
+> source-rebuilt 2.1 bootstrapper is verified on 14.00 (14.10 remains
+> untested). The port adds a ShellUI watchdog that re-injects HEN if ShellUI
+> restarts, and it reduces the system-partition risk: it flushes writes,
+> restores `/system` and `/system_ex` read-only after writing its assets,
+> unmounts `/update` gracefully, skips embedded kstuff on 14.x, and detects an
+> already-running external no-TF kstuff process. The optional experimental
+> `kstuff-ng` no-TF P3 payload documented below is auto-sent by `host.py` on
+> Load HEN. The exact cause of
 > the reported Safe Mode loops is still under investigation, so a crash or
 > hard power-cut may still leave the system unable to boot normally.
 >
@@ -47,8 +49,8 @@ Open **User's Guide** on a PS5 on firmware **14.00 or 14.10**, press **Jailbreak
 then press **Load HEN**. That's it:
 
 1. **Jailbreak** runs the exploit (`probe757` on 14.00, `probe1410` on 14.10).
-2. **Load HEN** starts **AniketosHEN** (`util`, `daemon`, ShellUI Toolbox and
-   the Home-screen overlay).
+2. **Load HEN** starts **AniketosHEN 2.1** (`util`, `daemon`, ShellUI Toolbox
+   and the Home-screen overlay).
 
 No terminal commands on the PS5, no Android app, and no YouTube video needed.
 
@@ -76,6 +78,7 @@ No terminal commands on the PS5, no Android app, and no YouTube video needed.
   - Cross-donor active cap16k target selection and clearer failure reasons (`tail page missed`, `tail hit but fd-table target missed`, setup/GPU failure, etc.).
   - Verified on retail PS5 14.00: a hit completed with `hit=14`, `rootFinal=1`, `jxOk=1`, `CODEEXEC=1`, `POC_DONE round=127|rounds=128`; with both donors freed in R9 a later hit completed with `hit=342`, `rootFinal=1`, `verifyOk=1`, `jxOk=1`, `CODEEXEC=1`, `POC_DONE round=131|rounds=132`, `VERDICT 82`; and after the smart-close update a run completed with `hit=3414`, `rootFinal=1`, `verifyOk=1`, `jxOk=1`, `CODEEXEC=1`, `POC_DONE round=127|rounds=128`, `VERDICT 84` (native-14 `CONSOLE_PRE smartClose=0`, `CONSOLE_DETECT verdict=slim|firstDup=14|closed=0`). The tail reclaim remains probabilistic — this improves the odds and retry speed, not a guarantee.
 - **Inkjet detects an existing jailbreak and HEN health:** reopening User’s Guide now checks TCP `9021` (jailbreak), `5055` + the public AniketosHEN health endpoint, and `9048` (HEN control). If already jailbroken, `Jailbreak` shows as active and the page offers **Load HEN** / **Reload HEN**, distinguishing healthy HEN from a daemon up but ShellUI/Toolbox not yet connected.
+- **AniketosHEN 2.1 port (PS5 14.00):** source-rebuilt from upstream 2.1 with a ShellUI watchdog (re-injects HEN if ShellUI restarts), no-TF kstuff process fallback, read-only system restore, and parent-directory fsync hardening. Verified on retail 14.00: fresh boot -> Jailbreak -> Load HEN, payload autostart (`mount-retro.elf`), RetroArch launch/close/relaunch, and automatic recovery after a forced ShellUI restart. Details/checksums/patch: [`artifacts/aniketoshen-1400/README.md`](artifacts/aniketoshen-1400/README.md).
 - **Clearer failure diagnostics:** Inkjet now reports specific failure reasons instead of just a PID/verdict.
 - **GC `EAGAIN` F.A.Q.:** documents the repeated-Guide-reload GC submission wedge and when a normal PS5 power-cycle is required.
 - **14.10** continues to use `probe1410`; the reworked probe is the 14.00 `probe757` path.
@@ -125,8 +128,9 @@ py host.py --ip <YOUR-PC-IP>
 ```
 
 Keep this terminal open. It serves the exploit page and fake DNS to your PS5.
-On the first **Load HEN**, it automatically unpacks the bundled 8 MB
-`bootstrapper.elf.lzma` into the 46 MB bootstrapper.
+On the first **Load HEN**, it automatically unpacks the bundled 7.7 MB
+`bootstrapper.elf.lzma` into the 43 MB AniketosHEN 2.1 bootstrapper (if
+`bootstrapper.elf` is not already present).
 
 > If your firewall asks, allow Python on your private/LAN network.
 > Ports needed: **UDP 53** (DNS) and **TCP 443** (HTTPS page).
@@ -169,21 +173,21 @@ After 20–60 seconds the status turns green:
 
 ### 6. Press **Load HEN**
 
-Select **Load HEN**. On 14.x the host first sends the P3 kstuff ELF over TCP
-9021 (waiting up to ~12 seconds for installation), then sends the bootstrapper
-(about 3–4 seconds), and the status changes to:
+Select **Load HEN**, then **immediately press Circle or PS → Home**. Do not
+wait for a message in User’s Guide. On 14.x the host first sends the P3 kstuff
+ELF over TCP 9021 (waiting up to ~12 seconds for installation), then sends the
+bootstrapper (about 3–4 seconds), so you should already be on the Home screen
+before HEN injects into SceShellUI. The host status later changes to:
 
 > `Bootstrapper sent — back out to Home now (Circle or PS → Home) so HEN can inject the Toolbox.`
 
-**Back out of User’s Guide to the Home screen now** (press Circle or PS → Home).
-AniketosHEN’s daemon waits until no app is running before injecting the Toolbox
-into SceShellUI; staying in User’s Guide makes it wait 45 seconds and can leave
-the overlay and Toolbox missing.
-
-Wait a few seconds on the Home screen — you should see the AniketosHEN overlay
-and the Toolbox menu appear. If the host log shows
-`Toolbox not ready after 45 s`, User’s Guide was still open; back out to Home
-and wait, or reload HEN without re-jailbreaking while TCP 9021 is alive.
+Wait a few seconds on the Home screen — you should see the AniketosHEN 2.1
+overlay and the Toolbox menu appear. Staying in User’s Guide while HEN injects
+can make SceShellUI restart with a “Something went wrong with the system
+software” message; the 2.1 daemon’s ShellUI watchdog re-injects HEN after a
+restart (~15 s), but backing out immediately avoids the restart. If the
+overlay/Toolbox is still missing, check `/api/v1/health` or reload HEN without
+re-jailbreaking while TCP 9021 is alive.
 
 After HEN is running open **Settings → ★Debug Settings** from Home.
 
@@ -268,8 +272,10 @@ build as a release asset:
   `v4.7.0-beta-4` folder release with our canonical-NID **libc hash repair**
   (`sce_module/libc.prx` `e6ff45d1…` → `f8ef6543…`), `config/frontend.cfg`
   and `/data/homebrew/dev.conf`. `eboot.bin` is unchanged.
-- **Verified on retail PS5 14.00** with P3 kstuff + AniketosHEN 0.04w:
-  Vulkan/RADV XMB at 3840x2160, ~119–125 fps; WebUI and Lapy elevation worked.
+- **Verified on retail PS5 14.00** with P3 kstuff + AniketosHEN (originally
+  0.04w, later launch/close/relaunch re-verified with the AniketosHEN 2.1
+  port): Vulkan/RADV XMB at 3840x2160, ~119–125 fps; WebUI:6769 and Lapy
+  elevation worked.
 - **Core loading works with the updated P3 artifact:** no-TF kstuff now widens
   `max_protection` for `SYS_mprotect`, fixing RetroArch's RW→RX core segment
   protection (`errno=13` → success). Tested on retail 14.00: NES `fceumm`,
@@ -361,8 +367,8 @@ that boot. Remember HEN is per-boot, so after rebooting repeat from step 4.
 | User's Guide page does not load | Check the PS5 DNS is exactly your PC IP; check PC firewall allows UDP 53 + TCP 443; confirm `host.py` is still running |
 | Certificate warning | Accept/continue the self-signed certificate. It is bundled in `certs/localhost.pem` |
 | `Jailbreak failed` / tail miss | **Normal known limitation.** Close and reopen User's Guide, then press **Jailbreak** again. It may take several attempts. If the host log shows `submitR2=-1` / `errno=35`, or you have retried several times on one boot, do a normal PS power-cycle — see [F.A.Q.](#faq) |
-| `Load HEN` does not work | Check the host terminal for `AUTO-HEN` lines and make sure `artifacts/aniketoshen-1400/bootstrapper.elf` is unpacked; after it says **sent**, back out to Home |
-| HEN overlay/Toolbox missing | Back out of User’s Guide to Home and wait ~10 s — the daemon injects Toolbox only when no app is running. If the log says `Toolbox not ready after 45 s`, Guide stayed open too long. Check ports 9021/9048; HEN can be reloaded while 9021 is alive |
+| `Load HEN` does not work | Press Load HEN and **immediately back out to Home**; check the host terminal for `AUTO-HEN` lines and make sure `artifacts/aniketoshen-1400/bootstrapper.elf` exists. If ShellUI restarted, wait ~15 s for the watchdog to re-inject HEN, or reload HEN while TCP 9021 is alive |
+| HEN overlay/Toolbox missing | Back out of User’s Guide to Home and wait ~10–15 s — the daemon injects Toolbox when no app is running, and the 2.1 watchdog re-injects after a ShellUI restart. Check ports 9021/5055/9048 and `/api/v1/health` (`shellui:true`); HEN can be reloaded while 9021 is alive |
 | Safe Mode after power-cycle / only Reset available | **Known alpha risk — reset/reinstall deletes all user content.** The current bootstrapper flushes writes, restores `/system`/`/system_ex` read-only and skips built-in kstuff on 14.x. Capture the error code/photo and report in an issue. Try Sony’s non-destructive recovery first if options are available (power off 20 min, Clear Cache, Rebuild Database, Repair Console Storage). If only **Reset PS5 (Reinstall System Software)** is selectable, all user data will be erased |
 | Another app cannot reach the internet | Restore PS5 DNS to **Automatic** after HEN is loaded |
 | Unsupported firmware | Only **14.00** and **14.10** are supported |
@@ -397,7 +403,9 @@ User's Guide WebView
 - The stale-GPU-PTE path gives kernel read/write, patches Debug Settings, unlocks
   `jitshm`, and executes a real ELF64 loader.
 - `probe757`/`probe1410` leave stock `elfldr-v0.28` listening on TCP 9021.
-- `Load HEN` sends/boots the source-rebuilt **AniketosHEN** bootstrapper.
+- `Load HEN` sends/boots the source-rebuilt **AniketosHEN 2.1** bootstrapper
+  (with ShellUI watchdog and 14.00 kstuff compatibility fixes; see
+  `artifacts/aniketoshen-1400/README.md`).
 - `probe757` scans all matching fd-table pages and injects/restores every target
   (multi-target), which removes the old single-table-page miss.
 - `artifacts/kstuff/kstuff-ng-14.00-notf-fpkgp2-p3.elf` is the experimental
