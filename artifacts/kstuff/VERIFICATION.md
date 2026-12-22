@@ -1,9 +1,61 @@
-# PS5 14.00 kstuff-ng no-TF verification evidence — 2026-12-21
+# PS5 14.00 kstuff-ng no-TF verification evidence
 
 Console: retail PS5 `CFI-7119 B01X`, firmware `14.00`, kernel build
 `r229834/releases/14.00 Sep  9 2026 02:16:38`.
 
-## Tested payload
+## Current payload — P3 build (2026-12-22)
+
+- File: `artifacts/kstuff/kstuff-ng-14.00-notf-fpkgp2-p3.elf` — 2,073,664
+  bytes; SHA-256
+  `705e6cfeb056b6a3e0a5f50256fbca003c6516a6c9dafe425caba5ce9f6fe189`.
+- Built from `mja00/kstuff-ng` branch `feat/14.00-no-tf` at `bcf43ccd1191b6a1841dfafe354d769df3363785`
+  (includes `1b4e0d927f`), with `KSTUFF_KELF_NO_TF=1 FPKG_FW_14_PLUS=1
+  KSTUFF_FPKG_P2=1 KSTUFF_FSELF_P3=1 KSTUFF_FSELF_P3_NOXO=1 KSTUFF_KLOGK=1`
+  plus the local build changes in
+  `artifacts/kstuff/kstuff-ng-p3-local-changes.patch`.
+- Deployed raw over TCP `9021` on a clean probe-only boot. It printed
+  `Welcome To Kstuff NG 1.05`, `PlayStation 5 FW: 14.00 (Retail)`, patched
+  `SceShellUI`, and reported `FPKG patch installed successfully (1/0).`
+- P3 FSELF hooks stayed resident (`kstuff-k: ... P3 segment emulated /
+  P3 block emulated / P3 finalize return`). The updated AniketosHEN
+  bootstrapper (`8c9efcc...`) booted on top in ~6.7 s to TCP
+  `9021/5055/9048` with `shellui:false, toolbox:false`; it skipped its
+  built-in kstuff with `kstuff already running (mprotect or process) -- skip
+  launch`.
+- **Fake-SELF launch succeeded with the test package**
+  `HomebrewTest2vo3.pkg` (603,811 B, SHA-256
+  `46342e3d2977c713c30e11bf1900515c485bdf70bc59aa0901b586b7d2b70d1b`).
+  Root causes fixed while bringing this up:
+  - BFS containers must be created/bound on an empty file, then data written
+    sequentially (container1 `FIH/SC` id1 cap `0x20000`, binds `0x10000@0` +
+    `0x10000@0x80000`; container2 `PlayGo Chunk` id2 cap `0x70000`, bind
+    `0x70000@0x10000`; write 589,824 B, final size `0x90000`). All preads
+    verified.
+  - Clean-room `libc.prx` SysV `DT_HASH` names were patched to canonical
+    `NID#<library>#<module>` form (2,566 exports / 102 imports verified);
+    `/tmp/opencode/libc_fixed.prx` SHA-256
+    `f8ef6543bed7bad256e10577e027d35ea2e059bb4a4d1bd90c9395115e298536`.
+  - The test eboot VideoOut parameters were fixed to format
+    `0x8000000022000000`, tiling `0`, direct-memory type `3`, frame size
+    `0x1000000` (rebuilt with pkgkit, metadata regenerated).
+- Evidence: `/tmp/opencode/watchklog3_vo3_launch.log` shows P2 verify and P3
+  emulation followed by `Big App started pid=151 appid=57368 tid=PPSA99098`;
+  the app remained running and displayed its framebuffer at the 00:45 screen
+  capture. Earlier attempt (`hashfix`/`vo2`) crashed on invalid VideoOut
+  tiling/memory; those were test-app parameters, not kstuff faults.
+- Scope: **retail 14.00 only**; 14.10, Itemzflow, RetroArch and clean tiled
+  rendering are still pending. ShellUI/Toolbox bridge was offline during this
+  test (`shellui:false, toolbox:false`); launch was via Home UI and raw TCP
+  `9021`.
+
+## Historical P2 evidence — TLG `ceb9959` build (2026-12-21)
+
+The sections below document the earlier P2 artifact
+`artifacts/kstuff/kstuff-ng-14.10-notf-fpkgp2.elf` (SHA-256
+`08a2591cfd2608186508646c9c4d0b3a38d36d8554cb71a3e0887d2cced42e04`). Its
+fake-SELF launch limitation is superseded by the P3 result above.
+
+## Tested payload (historical)
 
 - File: `artifacts/kstuff/kstuff-ng-14.10-notf-fpkgp2.elf`, an unmodified copy
   of the artifact from `thelogicalgate/PS5-TLG-Jailbreak`, built from

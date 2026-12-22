@@ -24,9 +24,10 @@
 > 4.03–13.60**; our 14.00 / 14.10 bootstrapper is a locally patched port.
 > The current Kraken bootstrapper reduces the system-partition risk: it flushes
 > writes, restores `/system` and `/system_ex` read-only after writing its
-> assets, unmounts `/update` gracefully, and skips the embedded `kstuff-lite`
-> on 14.x. An optional experimental `kstuff-ng` no-TF payload is documented
-> below (it is not auto-loaded by Inkjet in this release). The exact cause of
+> assets, unmounts `/update` gracefully, skips the embedded `kstuff-lite` on
+> 14.x, and detects an already-running no-TF kstuff process. An optional
+> experimental `kstuff-ng` no-TF P3 payload is documented below (it is not
+> auto-loaded by Inkjet in this release). The exact cause of
 > the reported Safe Mode loops is still under investigation, so a crash or
 > hard power-cut may still leave the system unable to boot normally.
 >
@@ -187,56 +188,60 @@ After HEN is running open **Settings → ★Debug Settings** from Home.
 
 ---
 
-## Experimental kstuff-ng no-TF payload (14.x)
+## Experimental kstuff-ng no-TF payload — P3 (14.x)
 
-Kraken now also ships an **optional, experimental** kstuff-ng payload at:
+Kraken now ships a locally built **kstuff-ng no-TF P3** payload at:
 
-`artifacts/kstuff/kstuff-ng-14.10-notf-fpkgp2.elf`  
-SHA-256: `08a2591cfd2608186508646c9c4d0b3a38d36d8554cb71a3e0887d2cced42e04`
+`artifacts/kstuff/kstuff-ng-14.00-notf-fpkgp2-p3.elf`  
+SHA-256: `705e6cfeb056b6a3e0a5f50256fbca003c6516a6c9dafe425caba5ce9f6fe189`
+
+The previous P2 build (`kstuff-ng-14.10-notf-fpkgp2.elf`, SHA-256
+`08a2591cfd2608186508646c9c4d0b3a38d36d8554cb71a3e0887d2cced42e04`) remains
+in `artifacts/kstuff/` for reference.
 
 **Current status — be fully aware:**
 
-- **It is not auto-loaded by Inkjet's Load HEN button in this release.** The
-  bundled AniketosHEN bootstrapper still skips its embedded kstuff-lite on
-  14.x. To use kstuff-ng now, send the ELF raw to TCP `9021` after **Jailbreak**
-  succeeds, then press **Load HEN** (or send the bootstrapper) as usual. See
-  [`artifacts/kstuff/README.md`](artifacts/kstuff/README.md) for the manual
-  command and full details.
-- **Verified on retail PS5 14.00:** kstuff-ng printed
-  `Welcome To Kstuff NG 1.05` / `PlayStation 5 FW: 14.00 (Retail)`, patched
-  `SceShellUI`, reported `FPKG patch installed successfully (1/0)`, and HEN
-  booted on top. A live byte check confirmed **35/35 SceShellCore patch
-  entries** matched the expected 14.00 retail table — evidence is in
+- **Verified on retail PS5 14.00 (2026-12-22):** kstuff-ng prints
+  `Welcome To Kstuff NG 1.05` / `PlayStation 5 FW: 14.00 (Retail)`, patches
+  `SceShellUI`, reports `FPKG patch installed successfully (1/0)`, and its
+  P3 FSELF hooks stay resident. HEN boots on top and skips its built-in
+  kstuff via the live-process check. A custom fake-SELF test package
+  (`HomebrewTest2vo3.pkg`) reached `Big App started pid=151 appid=57368
+  tid=PPSA99098`, stayed running and displayed its framebuffer. Details and
+  caveats are in
   [`artifacts/kstuff/VERIFICATION.md`](artifacts/kstuff/VERIFICATION.md).
-  `services.kstuff=true` alone is a HEN marker, not proof.
-- **fPKG install works, launch is not working yet:** two packages
-  (`HomebrewTest.pkg` from LibProsperoPKG and a pkgkit rebuild) install through
-  HEN/ShellUI and appear as Home tiles, but fake-SELF launch still fails
-  (`CE-100096-6` EICV / `CE-100008-9` ENOEXEC). Likely cause: no-TF omits the
-  normal FSELF / `execve` / `dynlib_load_prx` / `get_self_auth_info` hooks.
-- **Newer branch `a63e702` tested, not default:** a local 14.00 build was
-  stable alone (no HEN), but with HEN it booted normally and then SceShellUI
-  crashed ~6 s after Toolbox injection. The shipped `ceb9959` artifact stayed
-  healthy with HEN in a separate run.
-- **Independent 14.10 report:** third-party tester **LNKtwo** independently
-  built `a63e702` and confirmed the FPKG patch installs on retail **14.10**
-  with responsive `9021/9048` and no panic/wedge (EchoStretch/kstuff-ng issue
-  #89). 14.10 launch/mount is still untested; that report also notes separate
-  14.10 Payload Manager/folder homebrew/stability gaps.
-- **Older branch build shipped:** this artifact is from `mja00/kstuff-ng`
-  branch `feat/14.00-no-tf` commit `ceb9959`, bundled by
-  `thelogicalgate/PS5-TLG-Jailbreak`; no-TF omits normal debug-register/crypto
-  hooks, so full upstream kstuff parity is not claimed.
+- **Fake-SELF launch works on 14.00 with the test package:** P2 mount/verify
+  and P3 fake-SELF eboot/libc emulation complete. This was validated with the
+  custom `HomebrewTest2vo3.pkg` (canonical-name clean-room libc hash and fixed
+  VideoOut parameters); Itemzflow/RetroArch and clean tiled rendering are not
+  yet tested.
+- **14.10 status:** the P3 binary is built for 14.x but has only been tested on
+  retail **14.00** so far. Independent tester **LNKtwo** confirmed an earlier
+  `a63e702` build installs the FPKG patch on retail 14.10 (EchoStretch/kstuff-ng
+  issue #89); 14.10 launch/fake-SELF is still untested. Separate 14.10 Payload
+  Manager/folder-homebrew/stability gaps were reported.
+- **Not auto-loaded by Inkjet's Load HEN button in this release:** the bundled
+  AniketosHEN bootstrapper still skips its embedded kstuff-lite on 14.x. Send
+  the ELF raw to TCP `9021` after **Jailbreak** succeeds, then press **Load
+  HEN** as usual. See
+  [`artifacts/kstuff/README.md`](artifacts/kstuff/README.md) for the manual
+  command and provenance.
+- **No-TF trade-off:** this is still the no-TF build (no full hardware-DR/crypto
+  hook parity); the P3 hooks use the `auth sm sx` lock-poison/emulation path
+  instead of kernel-text int3 patches. HEN's ShellUI/Toolbox bridge was
+  offline (`shellui:false, toolbox:false`) during the P3 validation boot;
+  launch was driven from Home UI and raw TCP `9021`.
 - **Alpha risk unchanged:** the Safe Mode/user-data-loss warning above still
   applies.
 
 Credit: **EchoStretch, Drakmor, Pharaoh2k, ArkSama and Fuuko** for kstuff-ng
-(built on sleirsgoevy's kstuff); **mja00** for the `feat/14.00-no-tf` branch
-and P2 FPKG hook; **thelogicalgate / PS5-TLG-Jailbreak** for bundling and
-distributing the prebuilt artifact; **LNKtwo** for independent 14.10
-verification (kstuff-ng issue #89); **drakmor / LibProsperoPKG** for the
-`HomebrewTest.pkg` test package. GPL-3.0 — see
-[`artifacts/kstuff/LICENSE`](artifacts/kstuff/LICENSE).
+(built on sleirsgoevy's kstuff); **mja00** for the `feat/14.00-no-tf` branch,
+P2 FPKG hook and P3 FSELF hooks (`bcf43ccd` / `1b4e0d927f`);
+**thelogicalgate / PS5-TLG-Jailbreak** for the earlier P2 prebuilt artifact;
+**LNKtwo** for independent 14.10 FPKG patch-install verification;
+**drakmor / LibProsperoPKG** for the `HomebrewTest` source package. GPL-3.0 —
+see [`artifacts/kstuff/LICENSE`](artifacts/kstuff/LICENSE) and
+[`kstuff-ng-p3-local-changes.patch`](artifacts/kstuff/kstuff-ng-p3-local-changes.patch).
 
 ---
 
@@ -355,9 +360,10 @@ User's Guide WebView
 - `Load HEN` sends/boots the source-rebuilt **AniketosHEN** bootstrapper.
 - `probe757` scans all matching fd-table pages and injects/restores every target
   (multi-target), which removes the old single-table-page miss.
-- `artifacts/kstuff/kstuff-ng-14.10-notf-fpkgp2.elf` is an optional experimental
-  no-TF kstuff-ng payload (tested on 14.00, loaded separately over TCP 9021;
-  not yet auto-loaded by Inkjet). See `artifacts/kstuff/README.md`.
+- `artifacts/kstuff/kstuff-ng-14.00-notf-fpkgp2-p3.elf` is the experimental
+  no-TF kstuff-ng P3 payload (fake-SELF fPKG launch verified on 14.00 with the
+  test package, loaded separately over TCP 9021; not yet auto-loaded by
+  Inkjet, 14.10 untested). See `artifacts/kstuff/README.md`.
 - The Kraken banner is inserted after a successful **Jailbreak**, keeping the
   pre-exploit DOM/heap layout identical to the calibrated one.
 
@@ -376,7 +382,7 @@ Built on the work of the PS5 homebrew community:
 
 - **Andrew-dll** (`@Andriushkajs`) — original `galberik-userland` exploit
 - **mja00** — stale-GPU-PTE / PF_ROUTE KASLR writeup, stability ideas, and the
-  `kstuff-ng` `feat/14.00-no-tf` branch / P2 FPKG hook
+  `kstuff-ng` `feat/14.00-no-tf` branch / P2 FPKG + P3 FSELF hooks
 - **xS3Cx / AniketosHEN** — **AlexZero**, **Andriushka.exe (`negus_fire`)** and contributors
 - **EchoStretch, Drakmor, Pharaoh2k, ArkSama and Fuuko** — kstuff-ng (built on
   sleirsgoevy's original kstuff)

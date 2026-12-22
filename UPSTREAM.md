@@ -27,28 +27,27 @@ a small, clear folder to run.
 
 ## Bundled bootstrapper
 
-- `bootstrapper.elf.lzma` — 8,265,350 bytes, LZMA-compressed source-rebuilt AniketosHEN bootstrapper
-- Unpacked `bootstrapper.elf` SHA-1: `cebaa622c6e36789159c384cb668dc8681f64fb0` (also recorded in `artifacts/aniketoshen-1400/bootstrapper.elf.sha1`)
+- `bootstrapper.elf.lzma` — 8,260,598 bytes, LZMA-compressed source-rebuilt AniketosHEN bootstrapper (adds no-TF kstuff process detection)
+- Unpacked `bootstrapper.elf` SHA-1: `8c9efcc4341ddda0cbd9c26cfbef48c92cde47e4` (also recorded in `artifacts/aniketoshen-1400/bootstrapper.elf.sha1`)
 - Unpacked automatically by `host.py` / `Tester/server.py` to `artifacts/aniketoshen-1400/bootstrapper.elf`
+- Tested on retail 14.00 with the P3 kstuff payload: boot reached TCP 9021/5055/9048 and logged `kstuff already running (mprotect or process) -- skip launch`; 14.10 remains untested.
 
-## Experimental kstuff-ng payload
+## Experimental kstuff-ng payload — P3
 
-- `artifacts/kstuff/kstuff-ng-14.10-notf-fpkgp2.elf` — 2,013,656 bytes
-- SHA-256: `08a2591cfd2608186508646c9c4d0b3a38d36d8554cb71a3e0887d2cced42e04` (also in `artifacts/kstuff/kstuff-ng-14.10-notf-fpkgp2.elf.sha256`)
-- Unmodified copy of the prebuilt artifact from
-  [`thelogicalgate/PS5-TLG-Jailbreak`](https://github.com/thelogicalgate/PS5-TLG-Jailbreak),
-  built from [`mja00/kstuff-ng`](https://github.com/mja00/kstuff-ng) branch
-  `feat/14.00-no-tf` at commit `ceb9959204fd7364ec820df49e1b475b8725e842`
-  with `KSTUFF_KELF_NO_TF=1 FPKG_FW_14_PLUS=1 KSTUFF_FPKG_P2=1`.
+- `artifacts/kstuff/kstuff-ng-14.00-notf-fpkgp2-p3.elf` — 2,073,664 bytes
+- SHA-256: `705e6cfeb056b6a3e0a5f50256fbca003c6516a6c9dafe425caba5ce9f6fe189` (also in `artifacts/kstuff/kstuff-ng-14.00-notf-fpkgp2-p3.elf.sha256`)
+- Built from [`mja00/kstuff-ng`](https://github.com/mja00/kstuff-ng) branch
+  `feat/14.00-no-tf` at commit `bcf43ccd1191b6a1841dfafe354d769df3363785`
+  (includes `1b4e0d927f`) with `KSTUFF_KELF_NO_TF=1 FPKG_FW_14_PLUS=1
+  KSTUFF_FPKG_P2=1 KSTUFF_FSELF_P3=1 KSTUFF_FSELF_P3_NOXO=1 KSTUFF_KLOGK=1`,
+  plus local build changes in `artifacts/kstuff/kstuff-ng-p3-local-changes.patch`
+  (`-fuse-ld=lld --image-base=0` and a `secflags_compat.c` shim).
 - GPL-3.0; see `artifacts/kstuff/LICENSE`, `README.md` and `VERIFICATION.md`.
-- **Not auto-loaded by Inkjet `Load HEN` / `Tester/server.py` yet**: it was
-  manually sent raw over TCP `9021` before loading the HEN bootstrapper.
-- The shipped `ceb9959` copy was verified on retail 14.00: core startup,
-  35/35 ShellCore patches, and FPKG upload/install (two packages) work, but
-  fake-SELF fPKG launch is not working yet (`CE-100096-6` EICV /
-  `CE-100008-9` ENOEXEC). Newer branch HEAD `a63e702` was also built/tested:
-  stable alone on 14.00, but with HEN ShellUI crashed ~6 s after Toolbox
-  injection; it is not the default artifact.
-- Independent third-party 14.10 verification: `LNKtwo` built `a63e702` and
-  confirmed the FPKG patch installs on retail 14.10 with console healthy
-  (EchoStretch/kstuff-ng issue #89); 14.10 launch/mount remains untested.
+- **Not auto-loaded by Inkjet `Load HEN` / `Tester/server.py` yet**: send it
+  raw over TCP `9021` after Jailbreak, then load HEN.
+- Verified on retail 14.00 (2026-12-22): P3 fake-SELF hooks resident and custom
+  test package `HomebrewTest2vo3.pkg` reached a running app (P2 mount/verify +
+  P3 fake-SELF eboot/libc emulation). **14.10 testing is still pending.**
+- Historical P2 artifact retained at `artifacts/kstuff/kstuff-ng-14.10-notf-fpkgp2.elf`
+  (2,013,656 bytes, SHA-256 `08a2591cfd2608186508646c9c4d0b3a38d36d8554cb71a3e0887d2cced42e04`,
+  unmodified TLG `ceb9959` copy; FPKG install worked but fake-SELF launch did not).

@@ -45,16 +45,16 @@ Inkjet / Kraken would not exist without the PS5 homebrew community. Thank you!
   next-generation kstuff built on sleirsgoevy's original kstuff; authors
   **EchoStretch, Drakmor, Pharaoh2k, ArkSama and Fuuko** (GPL-3.0).
 - **[mja00 / kstuff-ng `feat/14.00-no-tf`](https://github.com/mja00/kstuff-ng/tree/feat/14.00-no-tf)** —
-  no-TF 14.xx startup path and experimental P2 FPKG `verifyImage` hook
-  (commit `ceb9959` used for the bundled artifact).
+  no-TF 14.xx startup path, experimental P2 FPKG `verifyImage` hook, and P3
+  FSELF lock-poison hooks (`bcf43ccd` / `1b4e0d927f` used for the P3 artifact).
 - **[thelogicalgate / PS5-TLG-Jailbreak](https://github.com/thelogicalgate/PS5-TLG-Jailbreak)** —
-  bundled and distributed the prebuilt `kstuff-ng-14.10-notf-fpkgp2.elf`
-  artifact; Kraken redistributes the unmodified ELF with its GPL-3.0 license.
+  bundled and distributed the earlier prebuilt P2 `kstuff-ng-14.10-notf-fpkgp2.elf`
+  artifact (`ceb9959`).
 - **[LNKtwo](https://github.com/LNKtwo)** — independent self-build of `a63e702`
-  and retail 14.10 verification reported in
+  and retail 14.10 FPKG patch-install verification reported in
   [EchoStretch/kstuff-ng issue #89](https://github.com/EchoStretch/kstuff-ng/issues/89).
 - **[drakmor / LibProsperoPKG](https://github.com/drakmor/LibProsperoPKG)** —
-  `HomebrewTest.pkg` test package used for the 14.00 FPKG install/launch tests.
+  `HomebrewTest` test package source used for the 14.00 FPKG install/launch tests.
 
 ## Research archive
 
