@@ -268,13 +268,38 @@ No YouTube, no jailbreak USB, no developer kit.
 
 ---
 
+## F.A.Q.
+
+### Why does Jailbreak fail immediately after I have tried a few times? (`submitR2=-1` / `errno 35`)
+
+After several `Jailbreak` attempts on the **same PS5 boot**, repeatedly closing
+and reopening User’s Guide can leave the GPU/GC submission path in an
+`EAGAIN` state. In the host log this shows up as the R1 GPU submit failing
+(`submitR2=-1`, `errno=35`, `pat=0` / no GPU readback), even though the page and
+exploit still launch.
+
+This is **not the same as a normal tail miss**:
+
+- **Normal tail miss** (`Jailbreak failed`, `leak=none`, `ready=0`): closing and
+  reopening User’s Guide gives a fresh attempt and often succeeds.
+- **Repeated-reload GC `EAGAIN`**: reopening User’s Guide and restarting
+  `host.py` do **not** clear it, because the console has not rebooted. Do a
+  normal **PS menu power-off → power-on**, then open User’s Guide and press
+  **Jailbreak** again.
+
+If you have already tried several times on one boot, or the host log shows
+`submitR2=-1` / `errno=35`, power-cycle the PS5 instead of retrying further on
+that boot. Remember HEN is per-boot, so after rebooting repeat from step 4.
+
+---
+
 ## Troubleshooting
 
 | Problem | Fix |
 |---|---|
 | User's Guide page does not load | Check the PS5 DNS is exactly your PC IP; check PC firewall allows UDP 53 + TCP 443; confirm `host.py` is still running |
 | Certificate warning | Accept/continue the self-signed certificate. It is bundled in `certs/localhost.pem` |
-| `Jailbreak failed` / tail miss | **Normal known limitation.** Close and reopen User's Guide, then press **Jailbreak** again. It may take several attempts; reboot helps after repeated misses |
+| `Jailbreak failed` / tail miss | **Normal known limitation.** Close and reopen User's Guide, then press **Jailbreak** again. It may take several attempts. If the host log shows `submitR2=-1` / `errno=35`, or you have retried several times on one boot, do a normal PS power-cycle — see [F.A.Q.](#faq) |
 | `Load HEN` does not work | Check the host terminal for `AUTO-HEN` lines and make sure `artifacts/aniketoshen-1400/bootstrapper.elf` is unpacked; after it says **sent**, back out to Home |
 | HEN overlay/Toolbox missing | Back out of User’s Guide to Home and wait ~10 s — the daemon injects Toolbox only when no app is running. If the log says `Toolbox not ready after 45 s`, Guide stayed open too long. Check ports 9021/9048; HEN can be reloaded while 9021 is alive |
 | Safe Mode after power-cycle / only Reset available | **Known alpha risk — reset/reinstall deletes all user content.** The current bootstrapper flushes writes, restores `/system`/`/system_ex` read-only and skips built-in kstuff on 14.x. Capture the error code/photo and report in an issue. Try Sony’s non-destructive recovery first if options are available (power off 20 min, Clear Cache, Rebuild Database, Repair Console Storage). If only **Reset PS5 (Reinstall System Software)** is selectable, all user data will be erased and the firmware may change |
