@@ -1,5 +1,6 @@
 import argparse
 import functools
+import http.client
 import http.server
 import json
 import lzma
@@ -32,6 +33,9 @@ _AUTO_HEN_LOCK = threading.Lock()
 _AUTO_HEN_STARTED = False
 _HEN_STATUS_LOCK = threading.Lock()
 _HEN_STATUS = {"state": "idle", "message": "HEN has not been requested yet.", "updated": 0}
+_STATE_LOCK = threading.Lock()
+_STATE_CACHE = {"time": 0.0, "data": None}
+ACTIVE_PROBE = os.environ.get("KRAKEN_PROBE_SCRIPT", "")
 
 
 def set_hen_status(state, message):
@@ -55,6 +59,68 @@ def port_open(host, port, timeout=0.5):
         return True
     except OSError:
         return False
+
+
+def fetch_json(port, path, timeout=0.8):
+    conn = http.client.HTTPConnection(PS5_IP, port, timeout=timeout)
+    try:
+        conn.request("GET", path, headers={"Connection": "close"})
+        response = conn.getresponse()
+        if response.status != 200:
+            return None
+        return json.loads(response.read(8192).decode("utf-8", "replace"))
+    except Exception:
+        return None
+    finally:
+        try:
+            conn.close()
+        except Exception:
+            pass
+
+
+def console_state(force=False):
+    """Best-effort view of the console from the host side.
+
+    9021 is elfldr/socksrv (the jailbreak process stays alive after the probe);
+    5055 is the HEN HTTP API and 9048 is its control listener.  The public
+    /api/v1/health endpoint reports whether ShellUI/Toolbox is actually
+    connected, which distinguishes a healthy HEN from a half-started one.
+    """
+    now = time.time()
+    with _STATE_LOCK:
+        if not force and _STATE_CACHE["data"] and now - _STATE_CACHE["time"] < 1.0:
+            return dict(_STATE_CACHE["data"])
+    ports = {port: port_open(PS5_IP, port, 0.25) for port in (9021, 5055, 9048)}
+    health = fetch_json(5055, "/api/v1/health", 0.8) if ports[5055] else None
+    health_data = health.get("data") if isinstance(health, dict) else None
+    if not isinstance(health_data, dict):
+        health_data = {}
+    shellui = bool(health_data.get("shellui"))
+    hen_http = bool(health_data)
+    hen_running = bool(ports[5055] or ports[9048] or hen_http)
+    jailbroken = bool(ports[9021])
+    if jailbroken and shellui:
+        label = "jailbroken + HEN healthy"
+    elif jailbroken and hen_running:
+        label = "jailbroken, HEN daemon up (ShellUI not connected)"
+    elif jailbroken:
+        label = "jailbroken, HEN not running"
+    else:
+        label = "not jailbroken"
+    data = {
+        "jailbroken": jailbroken,
+        "hen_running": hen_running,
+        "hen_http": hen_http,
+        "shellui": shellui,
+        "hen_version": str(health_data.get("version", "")) if health_data else "",
+        "ports": {str(k): bool(v) for k, v in ports.items()},
+        "label": label,
+        "updated": int(now),
+    }
+    with _STATE_LOCK:
+        _STATE_CACHE["time"] = now
+        _STATE_CACHE["data"] = data
+    return dict(data)
 
 
 def wait_port(host, port, seconds):
@@ -184,6 +250,9 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
         cfg = []
         if AUTO_JAILBREAK:
             cfg.append("window.AUTO_JAILBREAK = true;")
+        probe = ACTIVE_PROBE.strip()
+        if probe and re.match(r"^[A-Za-z0-9._-]+\.js$", probe):
+            cfg.append("window.POC_SCRIPT = %s;" % json.dumps(probe))
         if cfg:
             inject = "<script>\n" + "\n".join(cfg) + "\n</script>\n"
             html = html.replace("</head>", inject + "</head>", 1)
@@ -207,8 +276,18 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return None
+        if path_only == "/inkjet/status":
+            state = console_state()
+            state["hen_status"] = hen_status_snapshot()
+            body = json.dumps(state).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return None
         if path_only in ("/document/en/ps5/index.html", "/document/en/ps5/"):
-            if "frame=1" not in self.path and AUTO_JAILBREAK:
+            if "frame=1" not in self.path:
                 return self.serve_inkjet_index()
         if self.path.startswith("/docs/") or self.path.startswith("/tools/"):
             self.send_error(404)
@@ -325,7 +404,7 @@ def start_dns(ip, port):
 
 
 def main():
-    global PS5_IP, AUTO_HEN_CLI, AUTO_HEN, AUTO_HEN_ON_SUCCESS, AUTO_JAILBREAK
+    global PS5_IP, AUTO_HEN_CLI, AUTO_HEN, AUTO_HEN_ON_SUCCESS, AUTO_JAILBREAK, ACTIVE_PROBE
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", default=os.environ.get("PS5_HOST_PORT", "443"))
     parser.add_argument("--dns-port", default=os.environ.get("PS5_DNS_PORT", "53"))
@@ -339,7 +418,10 @@ def main():
                         help="host sends bootstrapper immediately on successful probe verdict")
     parser.add_argument("--auto-jailbreak", action="store_true",
                         help="Inkjet page auto-presses Jailbreak when User's Guide opens")
+    parser.add_argument("--probe-script", default=os.environ.get("KRAKEN_PROBE_SCRIPT", ""),
+                        help="override the payload filename loaded by Inkjet (e.g. payload.probe757.exp.js)")
     args = parser.parse_args()
+    ACTIVE_PROBE = args.probe_script
     PS5_IP = args.ps5
     AUTO_HEN_CLI = args.auto_hen
     AUTO_HEN = not args.no_auto_hen

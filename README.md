@@ -65,6 +65,21 @@ No terminal commands on the PS5, no Android app, and no YouTube video needed.
 
 ---
 
+## ✨ New features
+
+- **Reworked 14.00 probe (`probe757`):**
+  - Donor coverage increased to **576 × 16 KiB pages per donor** (18 MiB total).
+  - Each donor is filled with one `writev` syscall, and the late split-free order prepares P2 immediately before the cap8192→cap16384 growth.
+  - **Fast cleanup/early exit:** tail misses finish around **round 31** instead of idling to round 192; a successful hit runs the full exploit, JIT/ELF and restore path and stops immediately after FD cleanup.
+  - Cross-donor active cap16k target selection and clearer failure reasons (`tail page missed`, `tail hit but fd-table target missed`, setup/GPU failure, etc.).
+  - Verified on retail PS5 14.00: a hit completed with `hit=14`, `rootFinal=1`, `jxOk=1`, `CODEEXEC=1`, `POC_DONE round=127|rounds=128`. The tail reclaim remains probabilistic — this improves the odds and retry speed, not a guarantee.
+- **Inkjet detects an existing jailbreak and HEN health:** reopening User’s Guide now checks TCP `9021` (jailbreak), `5055` + the public AniketosHEN health endpoint, and `9048` (HEN control). If already jailbroken, `Jailbreak` shows as active and the page offers **Load HEN** / **Reload HEN**, distinguishing healthy HEN from a daemon up but ShellUI/Toolbox not yet connected.
+- **Clearer failure diagnostics:** Inkjet now reports specific failure reasons instead of just a PID/verdict.
+- **GC `EAGAIN` F.A.Q.:** documents the repeated-Guide-reload GC submission wedge and when a normal PS5 power-cycle is required.
+- **14.10** continues to use `probe1410`; the reworked probe is the 14.00 `probe757` path.
+
+---
+
 ## Proof on a retail PS5 14.00
 
 Real screenshots after pressing **Jailbreak → Load HEN** in Inkjet:
