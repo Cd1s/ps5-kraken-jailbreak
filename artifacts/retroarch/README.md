@@ -33,9 +33,10 @@
 Tested with Kraken/Inkjet, **kstuff-ng no-TF P3** and **AniketosHEN 0.04w** on
 retail PS5 14.00 (after a factory reset/reinstall).
 
-1. Jailbreak, send
-   `artifacts/kstuff/kstuff-ng-14.00-notf-fpkgp2-p3.elf` raw to TCP `9021`,
-   then press **Load HEN**.
+1. Jailbreak, then press **Load HEN**. The current `host.py` automatically
+   sends the P3 kstuff artifact
+   (`artifacts/kstuff/kstuff-ng-14.00-notf-fpkgp2-p3.elf`) to TCP `9021` first
+   (pass `--no-kstuff` and send it manually if using a custom flow).
 2. Extract the release ZIP so these exist:
    - `/data/homebrew/PPSA99169/...`
    - `/data/homebrew/dev.conf`
@@ -67,8 +68,14 @@ retail PS5 14.00 (after a factory reset/reinstall).
 - RetroArch 1.22.2 ran the Vulkan/RADV XMB on `PlayStation 5 GPU (RADV NAVI21)`
   at 3840x2160, ~**119–125 fps** reported by HEN; WebUI answered on port
   `6769` and bundled Lapy elevation worked (`root_layout_retry` → `stage=complete error=0`).
-- No games, BIOS, console firmware or keys are bundled. A libretro game core
-  run was not part of the validation.
+- **Core loading verified with the updated P3 artifact:** no-TF kstuff now
+  widens `max_protection` for `SYS_mprotect`, fixing RetroArch's RW→RX core
+  protection (`errno 13`). On retail 14.00, NES `fceumm`, SNES `snes9x`, GB/GBA
+  `mgba`, Genesis `genesis_plus_gx`, NDS `melondsds` + `desmume` (with NDS BIOS
+  in `/app0/system/melonDS DS/`) and N64 `mupen64plus_next` all loaded and
+  rendered real game frames. Tests were game-mode launches with `--max-frames`
+  and screenshots; manual pad play and other cores are untested.
+- No games, BIOS, console firmware or keys are bundled.
 
 ## Caveats
 

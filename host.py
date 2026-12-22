@@ -24,15 +24,26 @@ CONFIG_DIR = os.path.join(ROOT, "config")
 DNS_CONF = os.path.join(tempfile.gettempdir(), "galberik_dns.conf")
 DNS_SCRIPT = os.path.join(ROOT, "scripts", "fakedns.py")
 AUTO_HEN_DEFAULT = os.path.join(ROOT, "artifacts", "aniketoshen-1400", "bootstrapper.elf")
+AUTO_KSTUFF_DEFAULT = os.path.join(
+    ROOT, "artifacts", "kstuff", "kstuff-ng-14.00-notf-fpkgp2-p3.elf"
+)
 PS5_IP = os.environ.get("PS5_IP", "192.168.1.185")
+AUTO_KSTUFF_CLI = AUTO_KSTUFF_DEFAULT
+SHELLUI_RESET_HELPER = os.path.join(
+    ROOT, "artifacts", "shellui-reset", "shellui-toolbox.elf"
+)
 AUTO_HEN = True
 AUTO_HEN_CLI = AUTO_HEN_DEFAULT
+AUTO_KSTUFF = True
 AUTO_HEN_ON_SUCCESS = False
 AUTO_JAILBREAK = False
 _AUTO_HEN_LOCK = threading.Lock()
 _AUTO_HEN_STARTED = False
 _HEN_STATUS_LOCK = threading.Lock()
 _HEN_STATUS = {"state": "idle", "message": "HEN has not been requested yet.", "updated": 0}
+_SHELLUI_RESET_LOCK = threading.Lock()
+_SHELLUI_RESET_STARTED = False
+_SHELLUI_RESET = {"state": "idle", "message": "ShellUI has not been reset yet.", "updated": 0}
 _STATE_LOCK = threading.Lock()
 _STATE_CACHE = {"time": 0.0, "data": None}
 ACTIVE_PROBE = os.environ.get("KRAKEN_PROBE_SCRIPT", "")
@@ -50,6 +61,26 @@ def set_hen_status(state, message):
 def hen_status_snapshot():
     with _HEN_STATUS_LOCK:
         return dict(_HEN_STATUS)
+
+
+def set_shellui_reset_status(state, message):
+    with _SHELLUI_RESET_LOCK:
+        _SHELLUI_RESET.update({
+            "state": state,
+            "message": message,
+            "updated": int(time.time()),
+        })
+
+
+def shellui_reset_snapshot():
+    with _SHELLUI_RESET_LOCK:
+        return dict(_SHELLUI_RESET)
+
+
+def hen_health_shellui(timeout=0.8):
+    health = fetch_json(5055, "/api/v1/health", timeout)
+    data = health.get("data") if isinstance(health, dict) else None
+    return bool(isinstance(data, dict) and data.get("shellui"))
 
 
 def port_open(host, port, timeout=0.5):
@@ -152,6 +183,53 @@ def resolve_bootstrapper(path):
     return path
 
 
+def send_kstuff_to_9021(path):
+    """Send the P3 kstuff ELF raw to socksrv :9021 before the HEN bootstrapper.
+
+    kstuff-ng stays resident, so the connection may remain open after it prints
+    `FPKG patch installed successfully`; stop reading on the success marker,
+    EOF, or a short deadline and then let HEN load on top of it.
+    """
+    with open(path, "rb") as fp:
+        data = fp.read()
+    print("[LOG] AUTO-HEN: sending kstuff %s (%d bytes) to %s:9021" %
+          (os.path.basename(path), len(data), PS5_IP), flush=True)
+    sock = socket.create_connection((PS5_IP, 9021), timeout=10)
+    sock.settimeout(0.5)
+    t0 = time.time()
+    sock.sendall(data)
+    sent_s = time.time() - t0
+    print("[LOG] AUTO-KSTUFF: sent in %.2fs; waiting for kstuff installation" % sent_s, flush=True)
+    deadline = time.time() + 12.0
+    buf = b""
+    ok = False
+    closed = False
+    while time.time() < deadline:
+        try:
+            chunk = sock.recv(4096)
+            if not chunk:
+                closed = True
+                break
+            buf += chunk
+            while b"\n" in buf:
+                line, buf = buf.split(b"\n", 1)
+                txt = line.decode("utf-8", "replace").strip()
+                if txt:
+                    print("[LOG] KSTUFF: " + txt, flush=True)
+                    if ("FPKG patch installed successfully" in txt or
+                            "already loaded" in txt or
+                            "Prosp" in txt and "success" in txt):
+                        ok = True
+            if ok:
+                break
+        except socket.timeout:
+            continue
+    sock.close()
+    if not ok and not closed:
+        print("[LOG] AUTO-KSTUFF: no completion marker before deadline; continuing", flush=True)
+    time.sleep(1.0)
+
+
 def auto_hen_worker(force=False):
     global _AUTO_HEN_STARTED
     try:
@@ -170,6 +248,14 @@ def auto_hen_worker(force=False):
             print("[LOG] AUTO-HEN: bootstrapper missing: %s" % AUTO_HEN_CLI, flush=True)
             set_hen_status("failed", "bootstrapper missing on host: %s" % AUTO_HEN_CLI)
             return
+        if AUTO_KSTUFF:
+            if os.path.isfile(AUTO_KSTUFF_CLI):
+                set_hen_status("kstuff", "Sending P3 kstuff (%d MB) to the PS5..." %
+                               (os.path.getsize(AUTO_KSTUFF_CLI) // (1024 * 1024)))
+                send_kstuff_to_9021(AUTO_KSTUFF_CLI)
+                set_hen_status("sending", "P3 kstuff sent; sending AniketosHEN bootstrapper...")
+            else:
+                print("[LOG] AUTO-HEN: kstuff missing (continuing): %s" % AUTO_KSTUFF_CLI, flush=True)
         with open(AUTO_HEN_CLI, "rb") as fp:
             data = fp.read()
         print("[LOG] AUTO-HEN: sending %s (%d bytes) to %s:9021" %
@@ -226,7 +312,81 @@ def start_auto_hen(force=False):
     threading.Thread(target=auto_hen_worker, args=(force,), daemon=True).start()
 
 
+def shellui_reset_worker(was_connected):
+    global _SHELLUI_RESET_STARTED
+    try:
+        set_shellui_reset_status("running", "Resetting ShellUI and re-injecting the Toolbox...")
+        if not wait_port(PS5_IP, 9021, 3):
+            set_shellui_reset_status("failed", "Jailbreak socksrv (TCP 9021) is not running.")
+            return
+        if not os.path.isfile(SHELLUI_RESET_HELPER):
+            set_shellui_reset_status("failed", "ShellUI reset helper missing on host: %s" %
+                                     os.path.basename(SHELLUI_RESET_HELPER))
+            return
+        with open(SHELLUI_RESET_HELPER, "rb") as fp:
+            data = fp.read()
+        print("[LOG] SHELLUI_RESET: sending %s (%d bytes) to %s:9021" %
+              (os.path.basename(SHELLUI_RESET_HELPER), len(data), PS5_IP), flush=True)
+        sock = socket.create_connection((PS5_IP, 9021), timeout=10)
+        sock.settimeout(10)
+        sock.sendall(data)
+        try:
+            sock.shutdown(socket.SHUT_WR)
+        except OSError:
+            pass
+        sock.close()
+        print("[LOG] SHELLUI_RESET: helper sent; waiting for ShellUI respawn and Toolbox", flush=True)
+        set_shellui_reset_status("running", "ShellUI reset sent; waiting for the Toolbox to reconnect...")
+
+        # If ShellUI was connected before the reset, wait for the old bridge to
+        # drop first so a stale health=true cannot be mistaken for success.
+        if was_connected:
+            down_deadline = time.time() + 12
+            saw_down = False
+            while time.time() < down_deadline:
+                if not hen_health_shellui(0.5):
+                    saw_down = True
+                    break
+                time.sleep(0.25)
+            if not saw_down:
+                set_shellui_reset_status("failed", "ShellUI did not restart; try Reload HEN.")
+                return
+
+        up_deadline = time.time() + 75
+        while time.time() < up_deadline:
+            if port_open(PS5_IP, 5055, 0.4) and hen_health_shellui(0.8):
+                print("[LOG] SHELLUI_RESET: Toolbox reconnected (shellui:true)", flush=True)
+                set_shellui_reset_status("done", "ShellUI reset — Toolbox reconnected.")
+                return
+            time.sleep(0.5)
+        set_shellui_reset_status(
+            "failed", "ShellUI reset sent, but the Toolbox did not reconnect. Try Reload HEN.")
+    except Exception as exc:
+        print("[LOG] SHELLUI_RESET: failed: %s" % exc, flush=True)
+        set_shellui_reset_status("failed", "ShellUI reset failed: %s" % exc)
+    finally:
+        with _SHELLUI_RESET_LOCK:
+            _SHELLUI_RESET_STARTED = False
+
+
+def start_shellui_reset():
+    global _SHELLUI_RESET_STARTED
+    with _SHELLUI_RESET_LOCK:
+        if _SHELLUI_RESET_STARTED:
+            return
+        _SHELLUI_RESET_STARTED = True
+    state = console_state(force=True)
+    was_connected = bool(state.get("shellui"))
+    print("[LOG] SHELLUI_RESET requested (shellui=%s, hen_running=%s)" %
+          ("true" if was_connected else "false",
+           "true" if state.get("hen_running") else "false"), flush=True)
+    threading.Thread(target=shellui_reset_worker, args=(was_connected,), daemon=True).start()
+
+
 class RequestHandler(http.server.SimpleHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    timeout = 30
+
     def end_headers(self):
         self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
         self.send_header("Pragma", "no-cache")
@@ -279,6 +439,7 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
         if path_only == "/inkjet/status":
             state = console_state()
             state["hen_status"] = hen_status_snapshot()
+            state["shellui_reset"] = shellui_reset_snapshot()
             body = json.dumps(state).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
@@ -318,6 +479,7 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
 
         self.send_response(200)
         self.send_header("Content-type", "text/html")
+        self.send_header("Content-Length", "0")
         self.end_headers()
 
     def beacon(self):
@@ -327,10 +489,50 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
         if tag == "HEN_LOAD":
             forced = ("force=1" in data) or ("retry=1" in data)
             start_auto_hen(force=forced)
+        elif tag == "SHELLUI_RESET":
+            start_shellui_reset()
         elif AUTO_HEN_ON_SUCCESS and tag in ("P756$", "P1410$") and "verifyOk=1" in data and "rootFinal=1" in data:
             start_auto_hen()
         self.send_response(204)
         self.end_headers()
+
+
+class TLSThreadingHTTPServer(http.server.ThreadingHTTPServer):
+    """Threaded HTTPS server that does TLS handshakes in worker threads.
+
+    Wrapping the listening socket makes SSLSocket.accept() perform the TLS
+    handshake in the single accept loop; one speculative/half-open PS5
+    connection can then block every request (white page, stalled probe).
+    """
+
+    daemon_threads = True
+    allow_reuse_address = True
+    request_queue_size = 128
+
+    def __init__(self, server_address, handler, ssl_context):
+        self.ssl_context = ssl_context
+        super().__init__(server_address, handler)
+
+    def finish_request(self, request, client_address):
+        try:
+            request.settimeout(10.0)
+            tls = self.ssl_context.wrap_socket(request, server_side=True)
+        except (OSError, ssl.SSLError):
+            try:
+                request.close()
+            except OSError:
+                pass
+            return
+        try:
+            tls.settimeout(30.0)
+            super().finish_request(tls, client_address)
+        except (OSError, ssl.SSLError):
+            pass
+        finally:
+            try:
+                tls.close()
+            except OSError:
+                pass
 
 
 def stop(signum, frame):
@@ -404,7 +606,7 @@ def start_dns(ip, port):
 
 
 def main():
-    global PS5_IP, AUTO_HEN_CLI, AUTO_HEN, AUTO_HEN_ON_SUCCESS, AUTO_JAILBREAK, ACTIVE_PROBE
+    global PS5_IP, AUTO_HEN_CLI, AUTO_KSTUFF_CLI, AUTO_HEN, AUTO_KSTUFF, AUTO_HEN_ON_SUCCESS, AUTO_JAILBREAK, ACTIVE_PROBE
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", default=os.environ.get("PS5_HOST_PORT", "443"))
     parser.add_argument("--dns-port", default=os.environ.get("PS5_DNS_PORT", "53"))
@@ -413,6 +615,10 @@ def main():
     parser.add_argument("--ps5", default=PS5_IP)
     parser.add_argument("--auto-hen", default=AUTO_HEN_DEFAULT,
                         help="bootstrapper.elf sent when the Inkjet Load HEN button is pressed")
+    parser.add_argument("--kstuff", default=AUTO_KSTUFF_DEFAULT,
+                        help="P3 kstuff ELF sent before the bootstrapper on Load HEN")
+    parser.add_argument("--no-kstuff", action="store_true",
+                        help="skip sending the P3 kstuff ELF on Load HEN")
     parser.add_argument("--no-auto-hen", action="store_true")
     parser.add_argument("--auto-hen-on-success", action="store_true",
                         help="host sends bootstrapper immediately on successful probe verdict")
@@ -424,7 +630,9 @@ def main():
     ACTIVE_PROBE = args.probe_script
     PS5_IP = args.ps5
     AUTO_HEN_CLI = args.auto_hen
+    AUTO_KSTUFF_CLI = args.kstuff
     AUTO_HEN = not args.no_auto_hen
+    AUTO_KSTUFF = not args.no_kstuff
     AUTO_HEN_ON_SUCCESS = args.auto_hen_on_success
     AUTO_JAILBREAK = args.auto_jailbreak
 
@@ -456,15 +664,13 @@ def main():
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.load_cert_chain(certfile=CERT)
     try:
-        httpd = http.server.ThreadingHTTPServer(("0.0.0.0", port), handler)
-        httpd.daemon_threads = True
+        httpd = TLSThreadingHTTPServer(("0.0.0.0", port), handler, context)
     except OSError as error:
         print("[LOG][ERR] cannot bind port %d: %s" % (port, error), flush=True)
         if dns_process is not None:
             dns_process.terminate()
         return 1
 
-    httpd.socket = context.wrap_socket(httpd.socket, server_side=True)
     signal.signal(signal.SIGTERM, stop)
     print("[LOG] serving[%s]:%d" % (ip, port), flush=True)
     try:

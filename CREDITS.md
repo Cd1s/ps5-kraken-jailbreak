@@ -46,7 +46,9 @@ Inkjet / Kraken would not exist without the PS5 homebrew community. Thank you!
   **EchoStretch, Drakmor, Pharaoh2k, ArkSama and Fuuko** (GPL-3.0).
 - **[mja00 / kstuff-ng `feat/14.00-no-tf`](https://github.com/mja00/kstuff-ng/tree/feat/14.00-no-tf)** —
   no-TF 14.xx startup path, experimental P2 FPKG `verifyImage` hook, and P3
-  FSELF lock-poison hooks (`bcf43ccd` / `1b4e0d927f` used for the P3 artifact).
+  FSELF lock-poison hooks (`8823d230`, including `bcf43ccd` / `1b4e0d927f`,
+  used for the current P3 artifact); the no-TF `SYS_mprotect` core-loading
+  widening hook is a local Kraken build change.
 - **[thelogicalgate / PS5-TLG-Jailbreak](https://github.com/thelogicalgate/PS5-TLG-Jailbreak)** —
   bundled and distributed the earlier prebuilt P2 `kstuff-ng-14.10-notf-fpkgp2.elf`
   artifact (`ceb9959`).

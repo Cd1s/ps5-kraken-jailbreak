@@ -3,50 +3,60 @@
 Console: retail PS5 `CFI-7119 B01X`, firmware `14.00`, kernel build
 `r229834/releases/14.00 Sep  9 2026 02:16:38`.
 
-## Current payload — P3 build (2026-12-22)
+## Current payload — P3 mprotect build (2026-12-22)
 
-- File: `artifacts/kstuff/kstuff-ng-14.00-notf-fpkgp2-p3.elf` — 2,073,664
+- File: `artifacts/kstuff/kstuff-ng-14.00-notf-fpkgp2-p3.elf` — 2,073,600
   bytes; SHA-256
-  `705e6cfeb056b6a3e0a5f50256fbca003c6516a6c9dafe425caba5ce9f6fe189`.
-- Built from `mja00/kstuff-ng` branch `feat/14.00-no-tf` at `bcf43ccd1191b6a1841dfafe354d769df3363785`
-  (includes `1b4e0d927f`), with `KSTUFF_KELF_NO_TF=1 FPKG_FW_14_PLUS=1
-  KSTUFF_FPKG_P2=1 KSTUFF_FSELF_P3=1 KSTUFF_FSELF_P3_NOXO=1 KSTUFF_KLOGK=1`
-  plus the local build changes in
-  `artifacts/kstuff/kstuff-ng-p3-local-changes.patch`.
-- Deployed raw over TCP `9021` on a clean probe-only boot. It printed
-  `Welcome To Kstuff NG 1.05`, `PlayStation 5 FW: 14.00 (Retail)`, patched
-  `SceShellUI`, and reported `FPKG patch installed successfully (1/0).`
-- P3 FSELF hooks stayed resident (`kstuff-k: ... P3 segment emulated /
-  P3 block emulated / P3 finalize return`). The updated AniketosHEN
-  bootstrapper (`8c9efcc...`) booted on top in ~6.7 s to TCP
-  `9021/5055/9048` with `shellui:false, toolbox:false`; it skipped its
-  built-in kstuff with `kstuff already running (mprotect or process) -- skip
-  launch`.
-- **Fake-SELF launch succeeded with the test package**
-  `HomebrewTest2vo3.pkg` (603,811 B, SHA-256
-  `46342e3d2977c713c30e11bf1900515c485bdf70bc59aa0901b586b7d2b70d1b`).
-  Root causes fixed while bringing this up:
-  - BFS containers must be created/bound on an empty file, then data written
-    sequentially (container1 `FIH/SC` id1 cap `0x20000`, binds `0x10000@0` +
-    `0x10000@0x80000`; container2 `PlayGo Chunk` id2 cap `0x70000`, bind
-    `0x70000@0x10000`; write 589,824 B, final size `0x90000`). All preads
-    verified.
-  - Clean-room `libc.prx` SysV `DT_HASH` names were patched to canonical
-    `NID#<library>#<module>` form (2,566 exports / 102 imports verified);
-    `/tmp/opencode/libc_fixed.prx` SHA-256
-    `f8ef6543bed7bad256e10577e027d35ea2e059bb4a4d1bd90c9395115e298536`.
-  - The test eboot VideoOut parameters were fixed to format
-    `0x8000000022000000`, tiling `0`, direct-memory type `3`, frame size
-    `0x1000000` (rebuilt with pkgkit, metadata regenerated).
-- Evidence: `/tmp/opencode/watchklog3_vo3_launch.log` shows P2 verify and P3
-  emulation followed by `Big App started pid=151 appid=57368 tid=PPSA99098`;
-  the app remained running and displayed its framebuffer at the 00:45 screen
-  capture. Earlier attempt (`hashfix`/`vo2`) crashed on invalid VideoOut
-  tiling/memory; those were test-app parameters, not kstuff faults.
-- Scope: **retail 14.00 only**; 14.10, Itemzflow, RetroArch and clean tiled
-  rendering are still pending. ShellUI/Toolbox bridge was offline during this
-  test (`shellui:false, toolbox:false`); launch was via Home UI and raw TCP
-  `9021`.
+  `86ef057dfb1bbd787b0c8e8e9d388bb48a9a5ed6f142172c64031a5ba8cdd0d5`.
+- Built from `mja00/kstuff-ng` branch `feat/14.00-no-tf` at
+  `8823d2308273b7bfbac85cbf9fc6e7c2935ded5a` (includes `bcf43ccd1191b6a1841dfafe354d769df3363785`
+  and `1b4e0d927f`), with `KSTUFF_KELF_NO_TF=1 FPKG_FW_14_PLUS=1
+  KSTUFF_FPKG_P2=1 KSTUFF_FSELF_P3=1 KSTUFF_FSELF_P3_NOXO=1 KSTUFF_KLOGK=1`,
+  plus the local changes in
+  `artifacts/kstuff/kstuff-ng-p3-local-changes-8823-mprotect.patch`:
+  `-fuse-ld=lld --image-base=0` + `secflags_compat.c` SDK shim, and the no-TF
+  `SYS_mprotect` `vm_map` `max_protection` widening hook.
+- Deployed raw over TCP `9021` and via host auto-send before AniketosHEN. It
+  printed `Welcome To Kstuff NG 1.05`, `PlayStation 5 FW: 14.00 (Retail)`,
+  patched `SceShellUI`, and reported `FPKG patch installed successfully (1/0).`
+- **No-TF mprotect/core-loading fix (new in this build):**
+  - Typical failure before this fix: RetroArch logged
+    `[ERROR] [Core] Failed to open libretro core` and
+    `core segment protection flags=5 failed errno=13`; `ps5_exec_protect()` in
+    PS5 Payload SDK calls `sceKernelMprotect(RW→RX)` on direct memory.
+  - Direct-memory diagnostic `diag_dmprot.elf` previously returned
+    `mprotect_rx=0x8002000d` (EACCES, errno 13); on this build it returns
+    `mprotect_rx=0`, `mprotect_rw=0`, `mprotect_rwx=0`.
+  - RetroArch v4.7.0-beta-4 (bundle `9ae18f68…`) then loaded libretro cores
+    through `/app0/cores/` and rendered real game frames with `rarch_main
+    returned = 0` and clean exit for:
+    - NES `fceumm_libretro.so` + `content/nes/2048.nes` (240 frames)
+    - SNES `snes9x_libretro.so` + `content/snes/spaceinvaders.sfc` (240 frames)
+    - GB `mgba_libretro.so` + `content/gb/alleyway.gb` (240 frames)
+    - GBA `mgba_libretro.so` + `content/gba/qwak.gba` (240 frames)
+    - Genesis `genesis_plus_gx_libretro.so` + `content/genesis/frogger.md`
+      (900 frames; 240 frames still black)
+    - NDS `melondsds_libretro.so` + `content/nds/mariokartds.nds` (600 frames;
+      copied `bios7.bin`/`bios9.bin`/`firmware.bin` to
+      `/data/homebrew/PPSA99169/system/melonDS DS/`, removing BIOS errors)
+    - NDS `desmume_libretro.so` + `content/nds/mariokartds.nds` (600 frames)
+    - N64 `mupen64plus_next_libretro.so` + `content/n64/drmario64.n64`
+      (600 frames)
+  - Screenshots/logs/traces were captured for each run under
+    `Research/evidence/2026-12-22-retroarch-cores/` in the engine workspace.
+    Tests used RetroArch `--max-frames` game-mode auto-launch and screenshots,
+    not manual pad play or interactive XMB core selection.
+- **Fake-SELF P3 evidence retained:** the previous P3 build `705e6cfe…`
+  launched custom fake-SELF package `HomebrewTest2vo3.pkg` (603,811 B,
+  SHA-256 `46342e3d2977c713c30e11bf1900515c485bdf70bc59aa0901b586b7d2b70d1b`)
+  through P2 mount/verify and P3 fake-SELF eboot/libc emulation to
+  `Big App started pid=151 appid=57368 tid=PPSA99098`. The current artifact
+  keeps the same P3 hooks and adds the mprotect hook. Earlier P2 `ceb9959`
+  evidence includes 35/35 SceShellCore patch-entry verification below.
+- Scope: **retail 14.00 only**; 14.10 remains untested. Itemzflow/legacy PS4
+  fPKG mounting uses a separate experimental build, not this clean artifact.
+  HEN's ShellUI/Toolbox bridge may be offline on some boots (`shellui:false,
+  toolbox:false`), which is separate from the kstuff core-loading fix.
 
 ## Historical P2 evidence — TLG `ceb9959` build (2026-12-21)
 
@@ -250,5 +260,5 @@ not-enough-memory errors. These are not kstuff-confirmed faults, but are useful
   missing FSELF hooking rather than a proven install/mount fault.
 - `services.kstuff=true` alone is a HEN marker, not proof; the live ShellCore
   byte check above is the proof for patch installation.
-- Not auto-loaded by Inkjet/Tester yet; still a manual raw TCP `9021` send.
+- Historically this P2 artifact was not auto-loaded; the current `host.py` auto-sends the P3 artifact on Load HEN while Tester/server.py still uses a manual raw TCP `9021` send.
 - Safe Mode/user-data-loss alpha warning remains in force.

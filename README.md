@@ -169,8 +169,9 @@ After 20–60 seconds the status turns green:
 
 ### 6. Press **Load HEN**
 
-Select **Load HEN**. The host sends the bootstrapper (about 3–4 seconds), then
-the status changes to:
+Select **Load HEN**. On 14.x the host first sends the P3 kstuff ELF over TCP
+9021 (waiting up to ~12 seconds for installation), then sends the bootstrapper
+(about 3–4 seconds), and the status changes to:
 
 > `Bootstrapper sent — back out to Home now (Circle or PS → Home) so HEN can inject the Toolbox.`
 
@@ -190,10 +191,11 @@ After HEN is running open **Settings → ★Debug Settings** from Home.
 
 ## Experimental kstuff-ng no-TF payload — P3 (14.x)
 
-Kraken now ships a locally built **kstuff-ng no-TF P3** payload at:
+Kraken ships a locally built **kstuff-ng no-TF P3** payload at:
 
 `artifacts/kstuff/kstuff-ng-14.00-notf-fpkgp2-p3.elf`  
-SHA-256: `705e6cfeb056b6a3e0a5f50256fbca003c6516a6c9dafe425caba5ce9f6fe189`
+SHA-256: `86ef057dfb1bbd787b0c8e8e9d388bb48a9a5ed6f142172c64031a5ba8cdd0d5`  
+Size: `2,073,600` bytes
 
 The previous P2 build (`kstuff-ng-14.10-notf-fpkgp2.elf`, SHA-256
 `08a2591cfd2608186508646c9c4d0b3a38d36d8554cb71a3e0887d2cced42e04`) remains
@@ -201,47 +203,55 @@ in `artifacts/kstuff/` for reference.
 
 **Current status — be fully aware:**
 
-- **Verified on retail PS5 14.00 (2026-12-22):** kstuff-ng prints
-  `Welcome To Kstuff NG 1.05` / `PlayStation 5 FW: 14.00 (Retail)`, patches
-  `SceShellUI`, reports `FPKG patch installed successfully (1/0)`, and its
-  P3 FSELF hooks stay resident. HEN boots on top and skips its built-in
-  kstuff via the live-process check. A custom fake-SELF test package
-  (`HomebrewTest2vo3.pkg`) reached `Big App started pid=151 appid=57368
-  tid=PPSA99098`, stayed running and displayed its framebuffer. Details and
-  caveats are in
+- **RetroArch core loading fixed and verified on retail PS5 14.00
+  (2026-12-22):** this P3 build adds a no-TF `SYS_mprotect` hook that widens the
+  current process `vm_map` `max_protection` before the syscall runs. Previously
+  the kernel rejected RetroArch's RW→RX `sceKernelMprotect` for core segments
+  with `EACCES` (errno 13), so no libretro core could load. The same build
+  prints `Welcome To Kstuff NG 1.05` / `PlayStation 5 FW: 14.00 (Retail)`,
+  patches `SceShellUI`, reports `FPKG patch installed successfully (1/0)`, and
+  keeps the P3 FSELF hooks resident. Six consoles/cores tested so far rendered
+  actual game frames and exited cleanly: NES `fceumm`, SNES `snes9x`, GB and GBA
+  `mgba`, Genesis `genesis_plus_gx`, **Nintendo DS** `melondsds` and `desmume`,
+  and N64 `mupen64plus_next`. Details and limits are in
   [`artifacts/kstuff/VERIFICATION.md`](artifacts/kstuff/VERIFICATION.md).
-- **Fake-SELF launch works on 14.00 with the test package:** P2 mount/verify
-  and P3 fake-SELF eboot/libc emulation complete. This was validated with the
-  custom `HomebrewTest2vo3.pkg` (canonical-name clean-room libc hash and fixed
-  VideoOut parameters); Itemzflow/RetroArch and clean tiled rendering are not
-  yet tested.
+- **P3 fake-SELF evidence retained:** the earlier P3 build (`705e6cfe…`, same
+  P3 hook set without the mprotect change) launched the custom
+  `HomebrewTest2vo3.pkg` fake-SELF test package through P2 mount/verify and P3
+  eboot/libc emulation to `Big App started pid=151 appid=57368 tid=PPSA99098`.
+  The current artifact keeps those hooks and adds the mprotect/core fix.
+  Itemzflow / legacy PS4 fPKG uses a separate experimental build, not this
+  clean artifact.
 - **14.10 status:** the P3 binary is built for 14.x but has only been tested on
   retail **14.00** so far. Independent tester **LNKtwo** confirmed an earlier
   `a63e702` build installs the FPKG patch on retail 14.10 (EchoStretch/kstuff-ng
   issue #89); 14.10 launch/fake-SELF is still untested. Separate 14.10 Payload
   Manager/folder-homebrew/stability gaps were reported.
-- **Not auto-loaded by Inkjet's Load HEN button in this release:** the bundled
-  AniketosHEN bootstrapper still skips its embedded kstuff-lite on 14.x. Send
-  the ELF raw to TCP `9021` after **Jailbreak** succeeds, then press **Load
-  HEN** as usual. See
-  [`artifacts/kstuff/README.md`](artifacts/kstuff/README.md) for the manual
-  command and provenance.
+- **Automatic loading on Load HEN:** the current `host.py` sends this P3 ELF
+  raw to TCP `9021` before starting the AniketosHEN bootstrapper when **Load
+  HEN** is pressed (`--no-kstuff` disables this). The bundled bootstrapper still
+  skips its embedded kstuff-lite on 14.x. Tester/server.py and manual flows can
+  still send the ELF to TCP `9021` after **Jailbreak**, then press **Load HEN**;
+  see [`artifacts/kstuff/README.md`](artifacts/kstuff/README.md) for the manual
+  command, build provenance and credits.
 - **No-TF trade-off:** this is still the no-TF build (no full hardware-DR/crypto
   hook parity); the P3 hooks use the `auth sm sx` lock-poison/emulation path
-  instead of kernel-text int3 patches. HEN's ShellUI/Toolbox bridge was
-  offline (`shellui:false, toolbox:false`) during the P3 validation boot;
-  launch was driven from Home UI and raw TCP `9021`.
+  instead of kernel-text int3 patches, the clean P3 build leaves crypt hooks
+  off (upstream `8823d230` behavior), and adds `SYS_mprotect` widening for
+  libretro cores. HEN's ShellUI/Toolbox bridge can be offline on some boots
+  (`shellui:false`); reloading HEN or using the Host/Tester flow can restore it.
 - **Alpha risk unchanged:** the Safe Mode/user-data-loss warning above still
   applies.
 
 Credit: **EchoStretch, Drakmor, Pharaoh2k, ArkSama and Fuuko** for kstuff-ng
 (built on sleirsgoevy's kstuff); **mja00** for the `feat/14.00-no-tf` branch,
-P2 FPKG hook and P3 FSELF hooks (`bcf43ccd` / `1b4e0d927f`);
-**thelogicalgate / PS5-TLG-Jailbreak** for the earlier P2 prebuilt artifact;
-**LNKtwo** for independent 14.10 FPKG patch-install verification;
-**drakmor / LibProsperoPKG** for the `HomebrewTest` source package. GPL-3.0 —
-see [`artifacts/kstuff/LICENSE`](artifacts/kstuff/LICENSE) and
-[`kstuff-ng-p3-local-changes.patch`](artifacts/kstuff/kstuff-ng-p3-local-changes.patch).
+P2 FPKG hook and P3 FSELF hooks (`8823d230`, including `bcf43ccd` and
+`1b4e0d927f`); **thelogicalgate / PS5-TLG-Jailbreak** for the earlier P2
+prebuilt artifact; **LNKtwo** for independent 14.10 FPKG patch-install
+verification; **drakmor / LibProsperoPKG** for the `HomebrewTest` source
+package. GPL-3.0 — see [`artifacts/kstuff/LICENSE`](artifacts/kstuff/LICENSE),
+[`VERIFICATION.md`](artifacts/kstuff/VERIFICATION.md) and
+[`kstuff-ng-p3-local-changes-8823-mprotect.patch`](artifacts/kstuff/kstuff-ng-p3-local-changes-8823-mprotect.patch).
 
 ---
 
@@ -260,7 +270,15 @@ build as a release asset:
   and `/data/homebrew/dev.conf`. `eboot.bin` is unchanged.
 - **Verified on retail PS5 14.00** with P3 kstuff + AniketosHEN 0.04w:
   Vulkan/RADV XMB at 3840x2160, ~119–125 fps; WebUI and Lapy elevation worked.
-  No games/BIOS/keys are bundled; 14.10 untested; fPKG repacks are not yet the
+- **Core loading works with the updated P3 artifact:** no-TF kstuff now widens
+  `max_protection` for `SYS_mprotect`, fixing RetroArch's RW→RX core segment
+  protection (`errno=13` → success). Tested on retail 14.00: NES `fceumm`,
+  SNES `snes9x`, GB/GBA `mgba`, Genesis `genesis_plus_gx`, NDS `melondsds` and
+  `desmume` (place NDS `bios7.bin`, `bios9.bin`, `firmware.bin` in
+  `/app0/system/melonDS DS/` for melonDS DS), and N64 `mupen64plus_next` all
+  loaded and rendered frames. Tests used game-mode launch with `--max-frames`
+  and screenshot capture, not manual controller play.
+- No games/BIOS/keys are bundled; 14.10 untested; fPKG repacks are not yet the
   working path.
 - Installation, `mount-retro.elf` helper, checksums, licences and caveats:
   [`artifacts/retroarch/README.md`](artifacts/retroarch/README.md).
@@ -383,9 +401,10 @@ User's Guide WebView
 - `probe757` scans all matching fd-table pages and injects/restores every target
   (multi-target), which removes the old single-table-page miss.
 - `artifacts/kstuff/kstuff-ng-14.00-notf-fpkgp2-p3.elf` is the experimental
-  no-TF kstuff-ng P3 payload (fake-SELF fPKG launch verified on 14.00 with the
-  test package, loaded separately over TCP 9021; not yet auto-loaded by
-  Inkjet, 14.10 untested). See `artifacts/kstuff/README.md`.
+  no-TF kstuff-ng P3 payload (source-level fake-SELF hooks retained; RetroArch
+  core loading verified on 14.00 including NDS; `host.py` sends it automatically
+  on Load HEN or it can be sent manually over TCP 9021; 14.10 untested). See
+  `artifacts/kstuff/README.md`.
 - The Kraken banner is inserted after a successful **Jailbreak**, keeping the
   pre-exploit DOM/heap layout identical to the calibrated one.
 
