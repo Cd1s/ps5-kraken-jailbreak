@@ -242,9 +242,13 @@ function inkjetSetProgress(on) {
 
 function inkjetApplyHostState(state) {
   if (!state || typeof state.jailbroken !== 'boolean') return;
+  // Also treat a host-reported live HEN as active so reopening User's Guide
+  // while HEN is already running offers Reload HEN without re-jailbreaking.
+  const henState = state.hen_status || {};
+  const henLive = henState.state === 'live' || henState.state === 'done';
   inkjet.hostState = state;
   if (inkjet.running) return;
-  if (state.jailbroken) {
+  if (state.jailbroken || henLive) {
     inkjet.jailbroken = true;
     if (inkjet.jailbreakBtn) {
       inkjet.jailbreakBtn.disabled = true;
@@ -254,7 +258,7 @@ function inkjetApplyHostState(state) {
       inkjet.henBtn.hidden = false;
       if (!inkjet.henBusy) {
         inkjet.henBtn.disabled = false;
-        inkjet.henBtn.textContent = (state.hen_running || state.shellui) ? 'Reload HEN' : 'Load HEN';
+        inkjet.henBtn.textContent = (state.hen_running || state.shellui || henLive) ? 'Reload HEN' : 'Load HEN';
       }
     }
     inkjetEnsureShelluiButton();
@@ -270,8 +274,10 @@ function inkjetApplyHostState(state) {
       inkjetSetStatus('Jailbreak already active — HEN is running. Back out to Home to show the Toolbox.', 'ok');
     } else if (state.hen_running) {
       inkjetSetStatus('Jailbreak already active — HEN daemon is up but ShellUI/Toolbox is not connected yet. Back out to Home and wait, or press Reload HEN.', 'busy');
+    } else if (henLive) {
+      inkjetSetStatus((henState.message ? henState.message + ' ' : 'HEN is already live. ') + 'Press Reload HEN, or go to Home for the Toolbox.', 'ok');
     } else {
-      const hs = state.hen_status || {};
+      const hs = henState;
       const fresh = hs.updated && (Date.now() / 1000 - hs.updated) < 120;
       if (fresh && hs.state && hs.state !== 'idle' && hs.state !== 'live' && hs.message) {
         inkjetSetStatus(hs.message, (hs.state === 'failed' || hs.state === 'stalled') ? 'err' : 'busy');
