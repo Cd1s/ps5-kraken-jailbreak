@@ -69,27 +69,46 @@ Everlune, Alisa and the other installed apps (created and tested on retail
 
 ## Probe Progression
 
-Kraken tracks every logged probe attempt across the full development history —
-the earlier `galberik-userland/host.log` plus the current Kraken `host.log` — with
-`probe_tracker.py`. The latest snapshot is stored in
-[`probe_history.jsonl`](probe_history.jsonl) and rendered below.
+Kraken tracks probe attempts from both development logs — the earlier
+`galberik-userland/host.log` plus the current Kraken `host.log` — with
+`probe_tracker.py`. Attempts without any probe metadata/result (plain
+BOOT/exploit attempts that never reached a probe payload) are **excluded** from
+probe statistics rather than counted as probe failures. The latest snapshot is
+stored in [`probe_history.jsonl`](probe_history.jsonl) and rendered below.
 
 <p align="center">
-  <img src="assets/probe-progression.svg" alt="Kraken Probe Progression — all logged probe attempts, outcomes by era and current hit rate" width="100%">
+  <img src="assets/probe-progression.svg" alt="Kraken Probe Progression — probe attempts with probe data, tail/FD outcomes by era, legacy diagnostic probes and current hit rate" width="100%">
 </p>
 
-**Snapshot (2026-12-23):** 2,847 logged attempts (2,406 from the earlier
-development log + 441 from the current Kraken log), 2,040 resolved outcomes:
-**150 hits (7.4%)**, 596 tail misses (29.2%), 162 FD-table misses (7.9%),
-1,132 other/early-probe outcomes and 807 aborted attempts.
+**Snapshot (2026-12-23):** 2,849 logged BOOT attempts total, of which **1,386 had
+no probe data** and are excluded. **1,463 probe attempts** had probe
+metadata/result:
 
-The probe progression by era (resolved attempts):
+- **P184–P672 diagnostic micro-probes (legacy VERDICT/result):** 488 attempts —
+  475 legacy OK, 2 failed, 11 aborted. These use the old numeric `VERDICT`
+  model, not the tail/FD outcome model, so they are shown separately and are
+  **not** counted in hit-rate denominators.
+- **Tail/FD probe era (P673+):** 975 attempts, **927 resolved** —
+  **151 hits (16.3%)**, 597 tail misses (64.4%), 162 FD-table misses (17.5%)
+  and 17 other failures (1.8%). **48 tail/FD attempts aborted** (plus 11 early
+  diagnostic aborts), for **59 aborted probe attempts total** that remain in the
+  attempt totals.
 
-- Early research / unversioned + micro-probes P184–P671: **0% hit** (1,765 attempts)
-- Tail/FD probes P672–P710: **18.3% hit** (108 attempts)
-- Tail/FD probes P711–P755: **18.4% hit** (222 attempts)
-- P756 / probe757 before smart-close: **11.3% hit** (654 attempts)
-- **Current P756 / probe757 + smart appcache fd detection/close (`r118`): 38.7% hit** — 98 attempts, 75 resolved, 29 hits, 31 tail misses (41.3%), 9 FD misses (12.0%), 6 other (8.0%), 23 aborted.
+Probe progression by era (tail/FD rates use resolved attempts):
+
+- Early diagnostic micro-probes P184–P672: 488 attempts — 475 legacy OK,
+  2 failed, 11 aborted (diagnostic only, not scored as hit/tail/FD)
+- Tail/FD probes P673–P710: **19.2% hit** — 103 attempts, 99 resolved, 4 aborted
+- Tail/FD probes P711–P755: **18.7% hit** — 213 attempts, 198 resolved, 15 aborted
+- P756 / probe757 before smart-close: **11.7% hit** — 581 attempts, 557 resolved, 24 aborted
+- **Current P756 / probe757 + smart appcache fd detection/close (`r116`): 41.1% hit** — 78 attempts, 73 resolved, 30 hits, 32 tail misses (43.8%), 9 FD misses (12.3%), 2 other (2.7%), 5 aborted.
+
+**Aborted / interrupted probes** are attempts where probe data was seen, then
+the probe stopped before a result. OOM, “Something went wrong with the system
+software”, browser crash, console crash, User's Guide close/reload and host
+restart all remain counted as aborted probe attempts (the historical logs rarely
+name the exact cause; they mostly show a page reload before the next attempt).
+The full report shows the observed abort transitions and last probe stage.
 
 Every probe modification appends a new revision row/band: P756/P1410 metadata
 changes, smart-close detection changes, or the probe JS SHA-256 changing even
@@ -107,7 +126,8 @@ python3 probe_tracker.py --import-log --replace \
   --svg assets/probe-progression.svg --json probe_stats.json --compact-json
 ```
 
-Details and outcome definitions: [`PROBE_TRACKER.md`](PROBE_TRACKER.md).
+Details, outcome definitions and abort evidence rules:
+[`PROBE_TRACKER.md`](PROBE_TRACKER.md).
 
 ---
 
@@ -136,9 +156,9 @@ sudo python3 host.py --ip <YOUR-PC-IP> --ps5 <YOUR-PS5-IP> --auto-jailbreak --au
 py host.py --ip <YOUR-PC-IP> --ps5 <YOUR-PS5-IP> --auto-jailbreak --auto-hen-on-success
 ```
 
-`--ps5` is required for the automatic **Load HEN** step to hit the right console
-(TCP 9021). Without it you'll see `AUTO-HEN: TCP 9021 did not open` and HEN
-never installs even when the exploit chain itself succeeds.
+`--ps5` is optional: if omitted, `host.py` auto-detects the PS5 IP from its
+first HTTPS/beacon request and uses it for status checks, **Load HEN** (TCP 9021)
+and ShellUI reset. You can still pass `--ps5 <YOUR-PS5-IP>` to pin it explicitly.
 
 Keep this terminal open. It serves the exploit page and fake DNS to your PS5.
 On the first **Load HEN**, it automatically unpacks the bundled 7.7 MB

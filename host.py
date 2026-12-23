@@ -53,6 +53,30 @@ _STATE_CACHE = {"time": 0.0, "data": None}
 _PROBE_TRACKER = None
 _PROBE_TRACKER_LOCK = threading.Lock()
 ACTIVE_PROBE = os.environ.get("KRAKEN_PROBE_SCRIPT", "")
+_PS5_IP_LOCK = threading.Lock()
+_AUTO_PS5_IP_ANNOUNCED = False
+
+
+def learn_ps5_ip(client_address):
+    """Auto-detect the PS5 IP from the first non-loopback request if --ps5 is unset."""
+    global PS5_IP, _AUTO_PS5_IP_ANNOUNCED
+    if not client_address:
+        return
+    try:
+        ip = client_address[0] if isinstance(client_address, (tuple, list)) else str(client_address)
+    except (TypeError, IndexError):
+        return
+    if not ip or ip.startswith("127.") or ip in ("::1", "0.0.0.0", "localhost"):
+        return
+    with _PS5_IP_LOCK:
+        if PS5_IP:
+            return
+        PS5_IP = ip
+        _STATE_CACHE["time"] = 0.0
+        _STATE_CACHE["data"] = None
+        if not _AUTO_PS5_IP_ANNOUNCED:
+            _AUTO_PS5_IP_ANNOUNCED = True
+            print("[LOG] PS5 IP auto-detected from request: %s" % ip, flush=True)
 
 
 def set_hen_status(state, message):
@@ -487,6 +511,7 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        learn_ps5_ip(self.client_address)
         if self.path.startswith("/document/en/ps5/index.html") and "frame=1" in self.path:
             self.path = "/document/en/ps5/frame_probe.html"
         self.replace_locale()
@@ -572,6 +597,7 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
+        learn_ps5_ip(self.client_address)
         self.replace_locale()
         if self.path.startswith("/beacon/"):
             return self.beacon()
@@ -771,8 +797,8 @@ def main():
     AUTO_JAILBREAK = args.auto_jailbreak
 
     if not PS5_IP and (AUTO_HEN or AUTO_HEN_ON_SUCCESS):
-        print("[LOG][WARN] --ps5 <PS5_IP> not set; HEN load will fail "
-              "(TCP 9021 target unknown). Pass --ps5 and re-run.", flush=True)
+        print("[LOG] --ps5 not set; will auto-detect the PS5 IP from its first request "
+              "(or pass --ps5 <PS5_IP>).", flush=True)
 
     try:
         port = int(args.port)

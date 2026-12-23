@@ -1,30 +1,58 @@
 # Probe accuracy tracker
 
 `probe_tracker.py` turns host beacon logs into a persistent attempt history and
-a self-contained HTML graph. It tracks four resolved outcomes plus aborted
-attempts:
+a self-contained HTML report plus SVG progression graph. It counts only
+attempts that reached **probe data** (P<num> metadata/result, `P756`/`P1410`
+metadata, or `P756F`/`P1410F`). Plain `BOOT`/exploit attempts that never reached
+a probe payload stay in raw history but are excluded from probe statistics.
+
+## Outcomes
 
 | Outcome | Meaning |
 |---|---|
-| **hit** | probe completed with `verifyOk=1` and `rootFinal=1` / `CODEEXEC=1` |
+| **hit** | tail/FD probe completed with `verifyOk=1` and `rootFinal=1` / `CODEEXEC=1` |
 | **tail_miss** | fd-table tail page was not reclaimed (`P756F ready=0`, `tail page missed`) |
 | **fd_miss** | tail page found, but live fd-table target was missed (`hit=-1`, `tail hit but fd-table target missed`) |
-| **other** | browser/calibration/GC/other failure before or outside the probe result |
-| **aborted** | attempt ended without a probe outcome (reload, close, host restart) |
+| **other** | tail/FD-era failure outside hit/tail/fd (GC `EAGAIN`, stage stop, stopped after fd hit, etc.) |
+| **legacy_ok** | early diagnostic micro-probe (P184–P672) completed with numeric `VERDICT` (getpid) or legacy result |
+| **legacy_fail** | early diagnostic micro-probe returned a non-numeric failure `VERDICT` |
+| **aborted** | probe data was seen, then the probe stopped before a result |
 
-Overall and per-revision rates use **resolved** attempts (`hit + tail_miss +
-fd_miss + other`) as the denominator; aborted attempts are shown separately.
+Tail/FD accuracy rates use **resolved tail/FD attempts**
+(`hit + tail_miss + fd_miss + other`, P673+) as the denominator; aborted probes
+remain in attempt totals and are shown separately. P184–P672 diagnostic
+micro-probes use the older `VERDICT` model, are not scored as hit/tail/FD, and
+are shown as their own legacy row/era.
+
+### Aborted / interrupted probes
+
+A probe can stop before producing a result because of an OOM, “Something went
+wrong with the system software”, a browser crash, a console crash, User's Guide
+close/reload or a host restart. Those attempts are **kept as aborted probe
+attempts**, not dropped just because there is no final result. Host logs rarely
+name the exact cause, so the tracker records evidence-based details:
+
+- **guide_closed** — explicit `GUIDE_CLOSED`/`GUIDE_AWAY`/`GUIDE_HIDDEN` beacon
+- **host_restart** — a `serving[...]` restart line occurred before the next attempt
+- **page_reload** — probe data was seen, then `/document/en/ps5/` reloaded before
+  a result (could be OOM, system-software error, browser/console crash or manual reopen)
+- **interrupted** — probe stopped with no logged close/reload
+
+Each aborted attempt also records `last_probe_event` (for example mid-POC round
+or `P756E`) and the full report shows abort transition counts and top last
+stages. The current historical snapshot has 59 aborted probe attempts (11 early
+diagnostic + 48 tail/FD): 58 page reloads and 1 host restart.
 
 ## Files
 
 - `probe_tracker.py` — parser, live sink, SVG/HTML renderer and CLI.
 - `probe_history.jsonl` — append-only attempt history (seeded from both
   `galberik-userland/host.log` and Kraken `host.log`, then extended live by
-  `host.py`).
-- `probe_tracker.html` — full standalone report (timeline, cumulative hit-rate
-  graph, per-revision table).
+  `host.py`; includes no-probe BOOT records for provenance, excluded at report time).
+- `probe_tracker.html` — full standalone report (aborted breakdown, timeline,
+  cumulative tail/FD hit-rate graph, per-revision table).
 - `assets/probe-progression.svg` — compact README-friendly progression
-  infographic (outcome mix by era and hit-rate progression).
+  infographic.
 - `probe_stats.json` — compact machine-readable summary (generated on demand).
 
 ## While host.py is running
@@ -33,12 +61,14 @@ fd_miss + other`) as the denominator; aborted attempts are shown separately.
 attempts to `probe_history.jsonl`. Open:
 
 - `https://<host-ip>/probe/tracker` — full self-contained HTML report with
-  timeline, cumulative hit-rate graph and per-revision table.
+  abort breakdown, timeline, cumulative hit-rate graph and per-revision table.
 - `https://<host-ip>/probe/progression.svg` — compact SVG infographic suitable
   for embedding (same style as `assets/probe-progression.svg`).
 - `https://<host-ip>/probe/stats.json` — compact JSON summary.
 
-No external packages or CDN are required.
+No external packages or CDN are required. If `host.py` is launched without
+`--ps5`, it auto-detects the PS5 IP from the first non-loopback request so HEN
+load/status/ShellUI reset still have a target.
 
 ## Offline / after the fact
 
@@ -54,9 +84,9 @@ python3 probe_tracker.py --import-log --replace \
 ```
 
 `--log` can be repeated in chronological order; each log gets stable attempt
-IDs so re-importing does not duplicate records. Older exploratory probes
-(P184–P671) are counted in the timeline/overall stats and collapsed into one
-"early research" revision row; P672+ probe versions and probe757 modifications
+IDs so re-importing does not duplicate records. P184–P672 diagnostic
+micro-probes are collapsed into one "early diagnostic" revision row (all attempts
+remain in timeline/total counts); P673+ probe versions and probe757 modifications
 appear as individual revisions.
 
 Omit `--replace` to append only new attempts from `host.log`. The importer
@@ -83,3 +113,15 @@ revision. For historical attempts imported from `host.log`, the latest
 revision of each family is matched to the current repo probe-file SHA-256 so
 the next live attempt continues that row unless the probe file is edited
 again.
+
+## Current snapshot (2026-12-23)
+
+2,849 logged BOOT attempts total, 1,386 without probe data excluded →
+**1,463 probe attempts** (488 P184–P672 legacy diagnostic + 975 tail/FD):
+
+- P184–P672 diagnostic: 475 legacy OK, 2 failed, 11 aborted
+- Tail/FD resolved: 927 — 151 hits (16.3%), 597 tail misses (64.4%),
+  162 FD misses (17.5%), 17 other failures (1.8%)
+- Tail/FD aborted: 48 (59 aborted probe attempts total including early diagnostic)
+- Current smart-close revision `r116`: 78 attempts, 73 resolved, 30 hits
+  (41.1%), 32 tail misses (43.8%), 9 FD misses (12.3%), 2 other (2.7%), 5 aborted
