@@ -41,6 +41,8 @@ _AUTO_HEN_LOCK = threading.Lock()
 _AUTO_HEN_STARTED = False
 _HEN_STATUS_LOCK = threading.Lock()
 _HEN_STATUS = {"state": "idle", "message": "HEN has not been requested yet.", "updated": 0}
+_GUIDE_LOCK = threading.Lock()
+_GUIDE = {"last_seen": 0.0, "away_at": 0.0, "load_at": 0.0}
 _SHELLUI_RESET_LOCK = threading.Lock()
 _SHELLUI_RESET_STARTED = False
 _SHELLUI_RESET = {"state": "idle", "message": "ShellUI has not been reset yet.", "updated": 0}
@@ -61,6 +63,36 @@ def set_hen_status(state, message):
 def hen_status_snapshot():
     with _HEN_STATUS_LOCK:
         return dict(_HEN_STATUS)
+
+
+def note_guide_seen():
+    with _GUIDE_LOCK:
+        _GUIDE["last_seen"] = time.time()
+
+
+def note_guide_away():
+    with _GUIDE_LOCK:
+        _GUIDE["away_at"] = time.time()
+
+
+def note_hen_load_request():
+    now = time.time()
+    with _GUIDE_LOCK:
+        _GUIDE["load_at"] = now
+        _GUIDE["away_at"] = 0.0
+
+
+def guide_is_away(now=None):
+    now = time.time() if now is None else now
+    with _GUIDE_LOCK:
+        away_at = _GUIDE["away_at"]
+        last_seen = _GUIDE["last_seen"]
+        load_at = _GUIDE["load_at"]
+    if away_at and load_at and away_at >= load_at - 1.0 and now - away_at >= 0.8:
+        return True, "page hidden/closed beacon"
+    if load_at and now - max(last_seen, load_at) >= 2.5:
+        return True, "no page polling"
+    return False, ""
 
 
 def set_shellui_reset_status(state, message):
@@ -253,9 +285,25 @@ def auto_hen_worker(force=False):
                 set_hen_status("kstuff", "Sending P3 kstuff (%d MB) to the PS5..." %
                                (os.path.getsize(AUTO_KSTUFF_CLI) // (1024 * 1024)))
                 send_kstuff_to_9021(AUTO_KSTUFF_CLI)
-                set_hen_status("sending", "P3 kstuff sent — back out to Home now (Circle/PS); sending AniketosHEN 2.1 bootstrapper...")
+                set_hen_status("sending", "P3 kstuff sent — waiting for User's Guide to close before sending AniketosHEN 2.1 bootstrapper...")
             else:
                 print("[LOG] AUTO-HEN: kstuff missing (continuing): %s" % AUTO_KSTUFF_CLI, flush=True)
+        # Do not inject into ShellUI until the User's Guide page has closed or
+        # been backgrounded (auto-close window.close(), pagehide beacon, or no
+        # page polling). This avoids the ShellUI-restart/system-error path.
+        guide_wait_start = time.time()
+        set_hen_status("waiting_home", "P3 kstuff ready — waiting for User's Guide to close (back out to Home if it stays open)...")
+        away = False
+        why = ""
+        while time.time() - guide_wait_start < 20.0:
+            away, why = guide_is_away()
+            if away:
+                break
+            time.sleep(0.25)
+        if away:
+            print("[LOG] AUTO-HEN: User's Guide away (%s); sending bootstrapper" % why, flush=True)
+        else:
+            print("[LOG] AUTO-HEN: User's Guide still open after 20s; sending bootstrapper anyway", flush=True)
         with open(AUTO_HEN_CLI, "rb") as fp:
             data = fp.read()
         print("[LOG] AUTO-HEN: sending %s (%d bytes) to %s:9021" %
@@ -267,8 +315,8 @@ def auto_hen_worker(force=False):
         t0 = time.time()
         sock.sendall(data)
         sent_s = time.time() - t0
-        print("[LOG] AUTO-HEN: sent in %.2fs; you should already be on Home so HEN can inject the Toolbox; reading boot logs" % sent_s, flush=True)
-        set_hen_status("sent", "Bootstrapper sent in %.2fs — back out to Home now so HEN can inject the Toolbox." % sent_s)
+        print("[LOG] AUTO-HEN: sent in %.2fs; HEN is injecting on Home; reading boot logs" % sent_s, flush=True)
+        set_hen_status("sent", "Bootstrapper sent in %.2fs — stay on Home while HEN injects the Toolbox." % sent_s)
         sock.settimeout(1.0)
         deadline = time.time() + 100
         buf = b""
@@ -429,6 +477,7 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
         self.replace_locale()
         path_only = self.path.split("?", 1)[0]
         if path_only == "/hen/status":
+            note_guide_seen()
             body = json.dumps(hen_status_snapshot()).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
@@ -437,6 +486,7 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(body)
             return None
         if path_only == "/inkjet/status":
+            note_guide_seen()
             state = console_state()
             state["hen_status"] = hen_status_snapshot()
             state["shellui_reset"] = shellui_reset_snapshot()
@@ -487,8 +537,11 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
         data = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode("utf-8", "replace")
         print("[LOG] beacon %s %s" % (tag, data), flush=True)
         if tag == "HEN_LOAD":
+            note_hen_load_request()
             forced = ("force=1" in data) or ("retry=1" in data)
             start_auto_hen(force=forced)
+        elif tag in ("GUIDE_CLOSED", "GUIDE_AWAY", "GUIDE_HIDDEN"):
+            note_guide_away()
         elif tag == "SHELLUI_RESET":
             start_shellui_reset()
         elif AUTO_HEN_ON_SUCCESS and tag in ("P756$", "P1410$") and "verifyOk=1" in data and "rootFinal=1" in data:

@@ -123,10 +123,11 @@ s.close()
 PY
 ```
 
-Then press **Load HEN** (or send the AniketosHEN bootstrapper over TCP `9021`)
-and **immediately back out to Home** (Circle/PS) so Toolbox can inject before
-the bootstrapper runs. The bundled bootstrapper still skips its embedded
-kstuff-lite on 14.x.
+Then press **Load HEN** (or send the AniketosHEN bootstrapper over TCP `9021`).
+Inkjet asks User's Guide to close itself and `host.py` waits for the Guide to
+close/hide before sending the bootstrapper; if the Guide stays open, back out to
+Home (Circle/PS) so Toolbox can inject cleanly. The bundled bootstrapper still
+skips its embedded kstuff-lite on 14.x.
 
 ## Important caveats
 
