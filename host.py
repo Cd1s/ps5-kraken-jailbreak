@@ -27,7 +27,7 @@ AUTO_HEN_DEFAULT = os.path.join(ROOT, "artifacts", "aniketoshen-1400", "bootstra
 AUTO_KSTUFF_DEFAULT = os.path.join(
     ROOT, "artifacts", "kstuff", "kstuff-ng-14.00-notf-fpkgp2-p3.elf"
 )
-PS5_IP = os.environ.get("PS5_IP", "192.168.1.185")
+PS5_IP = os.environ.get("PS5_IP", "")
 AUTO_KSTUFF_CLI = AUTO_KSTUFF_DEFAULT
 SHELLUI_RESET_HELPER = os.path.join(
     ROOT, "artifacts", "shellui-reset", "shellui-toolbox.elf"
@@ -699,6 +699,10 @@ def main():
     AUTO_KSTUFF = not args.no_kstuff
     AUTO_HEN_ON_SUCCESS = args.auto_hen_on_success
     AUTO_JAILBREAK = args.auto_jailbreak
+
+    if not PS5_IP and (AUTO_HEN or AUTO_HEN_ON_SUCCESS):
+        print("[LOG][WARN] --ps5 <PS5_IP> not set; HEN load will fail "
+              "(TCP 9021 target unknown). Pass --ps5 and re-run.", flush=True)
 
     try:
         port = int(args.port)
