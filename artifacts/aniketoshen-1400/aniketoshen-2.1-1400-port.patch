@@ -197,6 +197,20 @@ index f1da028..dfaf5f1 100644
  
    const BootstrapLaunchPlan plan = {
        .kstuff_autoload = config.kstuff_autoload && level < ANIKETOS_BOOT_MINIMAL,
+diff --git a/source/daemon/fs/daemon_mounts.cpp b/source/daemon/fs/daemon_mounts.cpp
+index e9e6b24..8845f4f 100644
+--- a/source/daemon/fs/daemon_mounts.cpp
++++ b/source/daemon/fs/daemon_mounts.cpp
+@@ -56,8 +56,7 @@ constexpr const char *kSandboxRoot = "/mnt/sandbox/";
+ constexpr const char *kSandboxSystemTmp = "system_tmp/";
+ constexpr const char *kUserDataPath = "/user/data";
+ constexpr const char *kShellUiTitleId = "NPXS40087";
+-constexpr const char *kOwnedMountsFile =
+-    ANIKETOS_SYSTEM_TMP_ROOT "/sandbox_mounts.txt";
++constexpr const char *kOwnedMountsFile = ANIKETOS_SYSTEM_TMP_SANDBOX_MOUNTS;
+ constexpr const char *kDriveSubdir = "mnt/";
+ constexpr int64_t kSandboxSettleSeconds = 10;
+ constexpr uint64_t kReapGraceMs = 45000;
 diff --git a/source/daemon/include/daemon_ops.hpp b/source/daemon/include/daemon_ops.hpp
 index 3f25ada..c798371 100644
 --- a/source/daemon/include/daemon_ops.hpp
@@ -265,6 +279,46 @@ index ffb2edf..2a62d92 100644
    start_detached_thread(services_startup_thread);
    start_detached_thread(mounts_maintenance_thread);
    pthread_t app_jailbreak_thread {};
+diff --git a/source/include/aniketos/system_tmp.h b/source/include/aniketos/system_tmp.h
+index 0ec8714..0be9628 100644
+--- a/source/include/aniketos/system_tmp.h
++++ b/source/include/aniketos/system_tmp.h
+@@ -6,15 +6,26 @@
+ #include <stdio.h>
+ #include <string.h>
+ 
++#include "distribution.h"
++
+ #if defined(ANIKETOS_HOST_TEST)
+ #define ANIKETOS_SYSTEM_TMP_ROOT "/tmp/onionhen"
++#define ANIKETOS_SYSTEM_TMP_PERSIST_ROOT ANIKETOS_SYSTEM_TMP_ROOT
+ #else
+ #define ANIKETOS_SYSTEM_TMP_ROOT "/system_tmp/onionhen"
++/* The PS5 /system_tmp tmpfs is only 16 blocks. Keep sockets, readiness
++ * markers and boot-session markers there, but place regular cross-process
++ * scratch files on the persistent data filesystem where space is ample. */
++#define ANIKETOS_SYSTEM_TMP_PERSIST_ROOT ANIKETOS_DIST_USER_DATA_ROOT
+ #endif
+ 
+ #define ANIKETOS_SYSTEM_TMP_IPC_ROOT ANIKETOS_SYSTEM_TMP_ROOT "/ipc"
+ #define ANIKETOS_SYSTEM_TMP_READY_ROOT ANIKETOS_SYSTEM_TMP_ROOT "/ready"
+ #define ANIKETOS_SYSTEM_TMP_PID_ROOT ANIKETOS_SYSTEM_TMP_ROOT "/pid"
++#define ANIKETOS_SYSTEM_TMP_SANDBOX_MOUNTS                                      \
++  ANIKETOS_SYSTEM_TMP_PERSIST_ROOT "/sandbox_mounts.txt"
++#define ANIKETOS_SYSTEM_TMP_SHELLUI_HANDLES                                     \
++  ANIKETOS_SYSTEM_TMP_PERSIST_ROOT "/shellui_gchandles.txt"
+ 
+ #define ANIKETOS_SYSTEM_TMP_CRIT_SOCKET ANIKETOS_SYSTEM_TMP_IPC_ROOT "/crit_service"
+ #define ANIKETOS_SYSTEM_TMP_UTIL_SOCKET ANIKETOS_SYSTEM_TMP_IPC_ROOT "/util_service"
+@@ -28,7 +39,7 @@
+   ANIKETOS_SYSTEM_TMP_PID_ROOT "/onion_elfldr_9020.busy"
+ #define ANIKETOS_SYSTEM_TMP_APP_LAUNCHED ANIKETOS_SYSTEM_TMP_ROOT "/app_launched"
+ #define ANIKETOS_SYSTEM_TMP_PATCH_PLUGIN ANIKETOS_SYSTEM_TMP_ROOT "/patch_plugin"
+-#define ANIKETOS_SYSTEM_TMP_FPS_SAMPLE ANIKETOS_SYSTEM_TMP_ROOT "/fps_sample"
++#define ANIKETOS_SYSTEM_TMP_FPS_SAMPLE ANIKETOS_SYSTEM_TMP_PERSIST_ROOT "/fps_sample"
+ 
+ static inline bool aniketos_system_tmp_pid_path(char *out, size_t out_sz,
+                                              const char *key) {
 diff --git a/source/lib/aniketos/platform/source/fs.c b/source/lib/aniketos/platform/source/fs.c
 index 1e08439..5299a95 100644
 --- a/source/lib/aniketos/platform/source/fs.c
@@ -303,6 +357,19 @@ index 1e08439..5299a95 100644
    return true;
  }
  
+diff --git a/source/shellui/folders/scripts.cpp b/source/shellui/folders/scripts.cpp
+index 9f370f0..95cd6cc 100644
+--- a/source/shellui/folders/scripts.cpp
++++ b/source/shellui/folders/scripts.cpp
+@@ -98,7 +98,7 @@ std::mutex apps_lock;
+ std::vector<TrackedApp> tracked_apps;
+ unsigned last_instance = 0;
+ 
+-constexpr char kHandleFile[] = ANIKETOS_SYSTEM_TMP_ROOT "/shellui_gchandles.txt";
++constexpr char kHandleFile[] = ANIKETOS_SYSTEM_TMP_SHELLUI_HANDLES;
+ std::atomic<bool> apps_adopted{false};
+ 
+ void save_handles() {
 diff --git a/source/util/source/connect/api/payloads.cpp b/source/util/source/connect/api/payloads.cpp
 index 43deb63..9e69005 100644
 --- a/source/util/source/connect/api/payloads.cpp

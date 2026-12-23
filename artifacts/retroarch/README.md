@@ -1,4 +1,7 @@
-# RetroArch PS5 v4.7.0-beta-4 — Kraken 14.00 folder build
+# RetroArch PS5 v4.7.0-beta-4 — optional Kraken 14.00 folder build
+
+**Optional package.** RetroArch is not required for Kraken, ShadowMountPlus or
+Orbit Store. Install it only if you want the bundled RetroArch/libretro setup.
 
 **Release asset:** [`PS5_RetroArch-v4.7.0-beta-4-14.00-libcfix.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/PS5_RetroArch-v4.7.0-beta-4-14.00-libcfix.zip)
 
@@ -30,7 +33,7 @@
 
 ## Install on Kraken 14.00
 
-Tested with Kraken/Inkjet, **kstuff-ng no-TF P3** and **AniketosHEN 0.04w** on
+Tested with Kraken/Inkjet, **kstuff-ng no-TF P3** and **AniketosHEN 2.1** on
 retail PS5 14.00 (after a factory reset/reinstall).
 
 1. Jailbreak, then press **Load HEN**. The current `host.py` automatically
@@ -50,15 +53,22 @@ retail PS5 14.00 (after a factory reset/reinstall).
    ```
 
    (Modes in the ZIP are already `0777`, but some PS5 unzip paths lose them.)
-4. Register the folder title once (for example with AniketosHEN's bundled
-   ShadowMountPlus `app_install_all=1`, then stop ShadowMountPlus). After
-   registration it appears as a `location=dump` app (`PPSA99169`).
-5. Mount the folder with the included `mount-retro.elf`. It mounts
-   `/data/homebrew/PPSA99169` onto `/system_ex/app/PPSA99169` and logs to
-   `/data/mount-retro.log`. Install it as a HEN payload with autostart delay
-   `3 s` (or launch it after HEN starts). Re-run it after a reboot.
-6. Launch **RetroArch** from Home or via HEN
+4. Install **ShadowMountPlus 1.7beta13 for 14.00**
+   [`artifacts/shadowmountplus/shadowmountplus.elf`](../shadowmountplus/README.md)
+   and set it to autostart in HEN Payload Manager (delay `3 s`). Keep
+   `/data/shadowmount/config.ini` with `app_install_all=1` for the initial dump
+   registration, then let ShadowMountPlus register and launch `PPSA99169`.
+   Turn the old `mount-retro.elf` autostart **off**; ShadowMountPlus now mounts
+   `/data/homebrew/PPSA99169` onto `/system_ex/app/PPSA99169` on demand through
+   the ShellCore launch hooks and releases it after exit. The updated
+   AniketosHEN 2.1 bootstrapper is required so `/system_tmp` has free blocks
+   for ShadowMountPlus's socket.
+5. Launch **RetroArch** from Home or via HEN
    `POST /api/v1/apps/PPSA99169/launch`.
+
+`artifacts/retroarch/mount-retro.elf` is still included as a manual fallback
+(logs `/data/mount-retro.log`); if used, install it as a HEN payload with
+autostart delay `3 s` instead of ShadowMountPlus.
 
 ## Verification
 
@@ -81,9 +91,12 @@ retail PS5 14.00 (after a factory reset/reinstall).
 ## Caveats
 
 - **14.10 untested.**
-- Requires P3 kstuff for fake-SELF launch and a folder mount (`mount-retro.elf`)
-  on this stack; ShadowMountPlus 1.7beta11 lacks 14.00 ShellCore launch hooks
-  and releases its runtime mount after scans, hence the dedicated helper.
+- Requires P3 kstuff for fake-SELF launch. Use the updated Kraken
+  AniketosHEN 2.1 bootstrapper (its `/system_tmp` space fix lets
+  ShadowMountPlus 1.7beta13 bind its socket) plus
+  `artifacts/shadowmountplus/shadowmountplus.elf`. ShadowMountPlus 1.7beta11
+  lacks 14.00 ShellCore launch hooks and releases its runtime mount after
+  scans; `mount-retro.elf` remains available only as a fallback helper.
 - **fPKG repacks are not the working path yet:** `RetroArch-alembic.pkg`
   reached eboot execution but exited because `/app0` is read-only; the pkgkit
   fPKG failed NAPS `validate_layout`/`APR_BUILD_G6METADATA`. Use the folder ZIP

@@ -59,7 +59,21 @@ Inkjet / Kraken would not exist without the PS5 homebrew community. Thank you!
 - **[drakmor / LibProsperoPKG](https://github.com/drakmor/LibProsperoPKG)** —
   `HomebrewTest` test package source used for the 14.00 FPKG install/launch tests.
 
-## RetroArch PS5 folder build (release asset)
+## Orbit Store 1.9.7 and global fakelib
+
+- **[saawant12 / Orbit Store](https://github.com/saawant12/orbit-store-ps5)** —
+  Orbit Store 1.9.7 download service (`orbit_store.elf`) and native TV app
+  image (`PPSA99177.ffpkg`), GPL-3.0-or-later. Kraken adds the PS5 14.00
+  service runtime branch and automatic `0777` extractor/copy permissions; see
+  [`artifacts/orbit-store/README.md`](artifacts/orbit-store/README.md).
+- **[drakmor](https://github.com/drakmor)** —
+  [`ampr_emu`](https://github.com/drakmor/ampr_emu) 0.4.2.1,
+  [`pgo_stub`](https://github.com/drakmor/pgo_stub) 0.6 and
+  [`dlc_emu`](https://github.com/drakmor/dlc_emu) 0.3 nolog libraries used as
+  the global ShadowMountPlus fakelib / emulator overrides; see
+  [`artifacts/orbit-store/global-fakelib/README.md`](artifacts/orbit-store/global-fakelib/README.md).
+
+## RetroArch PS5 folder build (release asset, optional)
 
 - **[Mihawk / PS5_RetroArch](https://github.com/mihawk-99/PS5_RetroArch)** —
   author of the PS5 RetroArch v4.7.0-beta-4 port, clean-room `libc.prx` shim,
