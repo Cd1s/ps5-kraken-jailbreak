@@ -510,20 +510,27 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
         if self.path.startswith("/beacon/"):
             return self.beacon()
 
-        tn = self.path.lstrip("/document/en/ps5/")
+        try:
+            content_length = max(0, int(self.headers.get("Content-Length", "")))
+        except (TypeError, ValueError):
+            self.send_error(400, "Invalid Content-Length")
+            return
+
+        _prefix = "/document/en/ps5/"
+        tn = self.path[len(_prefix):] if self.path.startswith(_prefix) else self.path
         print("!POST!: tn:\n" + tn)
         fn = tn
         if not tn.startswith("T_"):
             if fn != "a.bin":
-                print("!POST!: INFO: " + str(self.rfile.read(int(self.headers["Content-length"]))), "utf-8")
+                print("!POST!: INFO: " + str(self.rfile.read(content_length)), "utf-8")
                 return
             fn = time.strftime("%Y%m%d-%H%M%S") + ".bin"
 
         os.makedirs(DUMP_DIR, exist_ok=True)
         out_path = os.path.join(DUMP_DIR, os.path.basename(fn))
         print("!POST!: " + self.path + " -->> " + out_path)
-        print("test: %d" % int(self.headers["Content-length"]))
-        data = self.rfile.read(int(self.headers["Content-length"]))
+        print("test: %d" % content_length)
+        data = self.rfile.read(content_length)
         with open(out_path, "wb") as f:
             f.write(data)
 
@@ -534,7 +541,11 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
 
     def beacon(self):
         tag = self.path[len("/beacon/"):]
-        data = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode("utf-8", "replace")
+        try:
+            cl = max(0, int(self.headers.get("Content-Length", 0)))
+        except (TypeError, ValueError):
+            cl = 0
+        data = self.rfile.read(cl).decode("utf-8", "replace")
         print("[LOG] beacon %s %s" % (tag, data), flush=True)
         if tag == "HEN_LOAD":
             note_hen_load_request()
