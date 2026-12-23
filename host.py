@@ -49,7 +49,27 @@ def set_hen_status(state, message):
 
 def hen_status_snapshot():
     with _HEN_STATUS_LOCK:
-        return dict(_HEN_STATUS)
+        status = dict(_HEN_STATUS)
+    # TLG's offline tile can load HEN without this host process sending the
+    # bootstrapper, so the worker status alone may be stale after a reboot.
+    # Refresh the public status from the console ports before serving it.
+    try:
+        live = console_state(force=True)
+        if live.get("shellui") and live.get("hen_running"):
+            status.update({
+                "state": "live",
+                "message": "HEN live (console reports ShellUI and HEN services).",
+                "updated": int(time.time()),
+            })
+        elif not live.get("jailbroken"):
+            status.update({
+                "state": "idle",
+                "message": "Console is not jailbroken yet.",
+                "updated": int(time.time()),
+            })
+    except Exception:
+        pass
+    return status
 
 
 def port_open(host, port, timeout=0.5):
