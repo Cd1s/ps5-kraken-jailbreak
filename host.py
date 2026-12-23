@@ -16,6 +16,8 @@ import tempfile
 import threading
 import time
 
+import probe_tracker
+
 ROOT = os.path.dirname(os.path.abspath(__file__))
 CERT = os.path.join(ROOT, "certs", "localhost.pem")
 DUMP_DIR = os.path.join(ROOT, "dump")
@@ -48,6 +50,8 @@ _SHELLUI_RESET_STARTED = False
 _SHELLUI_RESET = {"state": "idle", "message": "ShellUI has not been reset yet.", "updated": 0}
 _STATE_LOCK = threading.Lock()
 _STATE_CACHE = {"time": 0.0, "data": None}
+_PROBE_TRACKER = None
+_PROBE_TRACKER_LOCK = threading.Lock()
 ACTIVE_PROBE = os.environ.get("KRAKEN_PROBE_SCRIPT", "")
 
 
@@ -63,6 +67,17 @@ def set_hen_status(state, message):
 def hen_status_snapshot():
     with _HEN_STATUS_LOCK:
         return dict(_HEN_STATUS)
+
+
+def probe_tracker_instance():
+    global _PROBE_TRACKER
+    if _PROBE_TRACKER is None:
+        with _PROBE_TRACKER_LOCK:
+            if _PROBE_TRACKER is None:
+                _PROBE_TRACKER = probe_tracker.ProbeTracker(
+                    ROOT, os.path.join(ROOT, "probe_history.jsonl"),
+                    active_probe=ACTIVE_PROBE)
+    return _PROBE_TRACKER
 
 
 def note_guide_seen():
@@ -485,6 +500,57 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return None
+        if path_only in ("/probe/tracker", "/probe/tracker.html"):
+            try:
+                report = probe_tracker_instance().stats()
+                body = probe_tracker.render_html(report).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            except Exception as exc:
+                body = ("probe tracker error: %s" % exc).encode("utf-8")
+                self.send_response(500)
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            return None
+        if path_only in ("/probe/progression.svg", "/probe/progression"):
+            try:
+                report = probe_tracker_instance().stats()
+                body = probe_tracker.render_progression_svg(report).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "image/svg+xml; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            except Exception as exc:
+                body = ("probe progression error: %s" % exc).encode("utf-8")
+                self.send_response(500)
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            return None
+        if path_only in ("/probe/stats", "/probe/stats.json"):
+            try:
+                report = probe_tracker_instance().stats()
+                body = json.dumps(probe_tracker.report_summary(report)).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            except Exception as exc:
+                body = json.dumps({"error": str(exc)}).encode("utf-8")
+                self.send_response(500)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            return None
         if path_only == "/inkjet/status":
             note_guide_seen()
             state = console_state()
@@ -547,6 +613,10 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
             cl = 0
         data = self.rfile.read(cl).decode("utf-8", "replace")
         print("[LOG] beacon %s %s" % (tag, data), flush=True)
+        try:
+            probe_tracker_instance().on_beacon(tag, data)
+        except Exception as exc:
+            print("[LOG] probe_tracker error: %s" % exc, flush=True)
         if tag == "HEN_LOAD":
             note_hen_load_request()
             forced = ("force=1" in data) or ("retry=1" in data)

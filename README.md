@@ -67,6 +67,50 @@ Everlune, Alisa and the other installed apps (created and tested on retail
 
 ---
 
+## Probe Progression
+
+Kraken tracks every logged probe attempt across the full development history —
+the earlier `galberik-userland/host.log` plus the current Kraken `host.log` — with
+`probe_tracker.py`. The latest snapshot is stored in
+[`probe_history.jsonl`](probe_history.jsonl) and rendered below.
+
+<p align="center">
+  <img src="assets/probe-progression.svg" alt="Kraken Probe Progression — all logged probe attempts, outcomes by era and current hit rate" width="100%">
+</p>
+
+**Snapshot (2026-12-23):** 2,847 logged attempts (2,406 from the earlier
+development log + 441 from the current Kraken log), 2,040 resolved outcomes:
+**150 hits (7.4%)**, 596 tail misses (29.2%), 162 FD-table misses (7.9%),
+1,132 other/early-probe outcomes and 807 aborted attempts.
+
+The probe progression by era (resolved attempts):
+
+- Early research / unversioned + micro-probes P184–P671: **0% hit** (1,765 attempts)
+- Tail/FD probes P672–P710: **18.3% hit** (108 attempts)
+- Tail/FD probes P711–P755: **18.4% hit** (222 attempts)
+- P756 / probe757 before smart-close: **11.3% hit** (654 attempts)
+- **Current P756 / probe757 + smart appcache fd detection/close (`r118`): 38.7% hit** — 98 attempts, 75 resolved, 29 hits, 31 tail misses (41.3%), 9 FD misses (12.0%), 6 other (8.0%), 23 aborted.
+
+Every probe modification appends a new revision row/band: P756/P1410 metadata
+changes, smart-close detection changes, or the probe JS SHA-256 changing even
+with identical metadata. Open the full interactive report in a browser:
+[`probe_tracker.html`](probe_tracker.html) (or while `host.py` is running:
+`https://<host-ip>/probe/tracker`, with the graph at
+`/probe/progression.svg` and JSON at `/probe/stats.json`).
+
+To refresh the committed snapshot from both logs:
+
+```sh
+python3 probe_tracker.py --import-log --replace \
+  --log ../galberik-userland/host.log --log host.log \
+  --history probe_history.jsonl --report probe_tracker.html \
+  --svg assets/probe-progression.svg --json probe_stats.json --compact-json
+```
+
+Details and outcome definitions: [`PROBE_TRACKER.md`](PROBE_TRACKER.md).
+
+---
+
 ## Quick start
 
 ### 1. Download
